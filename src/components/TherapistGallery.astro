@@ -1,0 +1,57 @@
+---
+/**
+ * Our Therapists (client's brief): one 3:4 portrait each, plain midnight-navy
+ * satin robe, face never shown (back, profile or seated), hair and posture,
+ * warm soft light, same setting for all. Professional name only.
+ */
+import type { Location } from '../data/locations';
+import Photo from './Photo.astro';
+
+interface Props {
+  location: Location;
+}
+
+const { location } = Astro.props;
+---
+
+<section id="therapists" class="on-dark bg-navy-900 text-ivory-100" aria-labelledby="therapists-title">
+  <div class="mx-auto max-w-6xl px-5 py-24 md:px-8">
+    <div class="mx-auto max-w-2xl text-center">
+      <p class="eyebrow">Our Therapists</p>
+      <h2 id="therapists-title" class="mt-4 text-5xl md:text-6xl">Exceptional Care. A Personal Touch.</h2>
+      <p class="mt-6 text-sm leading-relaxed text-ivory-200">
+        Our team brings together dedicated therapists, each with a distinctive approach to massage
+        and well-being. Discover their individual styles and choose the experience that best suits
+        your preferences.
+      </p>
+    </div>
+
+    <ul class="mt-14 grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+      {
+        location.therapists.map((therapist) => (
+          <li>
+            <figure>
+              <Photo
+                src={therapist.photo}
+                alt={`${therapist.name}, massage therapist at ${location.name}`}
+                placeholder="Portrait pending"
+                class="aspect-[3/4]"
+                silhouette
+              />
+              <figcaption class="mt-4 text-center">
+                <p class="font-display text-2xl text-gold-300">{therapist.name}</p>
+                <p class="mt-1 text-[0.65rem] font-medium tracking-[0.22em] text-mist uppercase">
+                  Massage Therapist
+                </p>
+              </figcaption>
+            </figure>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="mt-14 text-center text-[0.65rem] font-medium tracking-[0.35em] text-gold-400 uppercase">
+      Discretion · Comfort · Professionalism
+    </p>
+  </div>
+</section>

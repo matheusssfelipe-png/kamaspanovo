@@ -1,0 +1,61 @@
+---
+/**
+ * Booking buttons for ONE spa. Every link is built from the spa passed in, so a
+ * page can only ever show its own numbers.
+ *   gold  = pre-booking form (#book)
+ *   green = WhatsApp straight to this spa's reception
+ *   line  = call this spa
+ */
+import type { Location } from '../data/locations';
+import { telHref, trackingEvent, whatsappHref } from '../lib/contact';
+import Icon from './Icon.astro';
+
+interface Props {
+  location: Location;
+  /** Reported to GTM so we can tell which button converts. */
+  placement: string;
+  book?: boolean;
+  call?: boolean;
+  class?: string;
+}
+
+const { location, placement, book = true, call = true, class: className = '' } = Astro.props;
+---
+
+<div class:list={['flex flex-col gap-3 sm:flex-row sm:flex-wrap', className]}>
+  {
+    book && (
+      <a href="#book" class="btn btn-gold">
+        Book Your Experience
+      </a>
+    )
+  }
+  <a
+    href={whatsappHref(location)}
+    target="_blank"
+    rel="noopener"
+    class="btn btn-whatsapp"
+    aria-label={`WhatsApp ${location.name}`}
+    data-track={trackingEvent('whatsapp', location)}
+    data-location={location.id}
+    data-placement={placement}
+  >
+    <Icon name="whatsapp" class="size-5" />
+    WhatsApp
+  </a>
+  {
+    call && (
+      <a
+        href={telHref(location)}
+        class="btn btn-line"
+        aria-label={`Call ${location.name} on ${location.phone.display}`}
+        data-track={trackingEvent('call', location)}
+        data-location={location.id}
+        data-placement={placement}
+      >
+        <Icon name="phone" class="size-4" />
+        Call
+      </a>
+    )
+  }
+</div>

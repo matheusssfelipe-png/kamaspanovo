@@ -1,0 +1,59 @@
+---
+/**
+ * The footer never shows phone or WhatsApp numbers: it is shared by both spas,
+ * and numbers live only on each spa's own page. It links to the spa pages instead.
+ */
+import { allLocations, type Location } from '../data/locations';
+import Logo from './Logo.astro';
+
+interface Props {
+  location?: Location;
+}
+
+const { location } = Astro.props;
+const year = new Date().getFullYear();
+const linkClass = 'text-ivory-200 transition-colors hover:text-gold-300';
+---
+
+<footer class="on-dark mt-auto bg-navy-950 text-sm text-ivory-200">
+  <div class="mx-auto grid max-w-6xl gap-12 px-5 py-16 md:grid-cols-3 md:px-8">
+    <div>
+      <Logo size="md" descriptor />
+      <p class="mt-6 font-display text-xl text-ivory-100 italic">The Art of Touch.</p>
+    </div>
+
+    <nav aria-label="Our spas">
+      <p class="eyebrow mb-5">Our spas</p>
+      <ul class="space-y-3">
+        {
+          allLocations.map((item) => (
+            <li>
+              <a
+                href={`/${item.slug}`}
+                class={linkClass}
+                aria-current={item.id === location?.id ? 'page' : undefined}
+              >
+                {item.area} · {item.district}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <nav aria-label="Information">
+      <p class="eyebrow mb-5">Information</p>
+      <ul class="space-y-3">
+        <li><a href="/booking-policy" class={linkClass}>Booking Policy</a></li>
+        <li><a href="/privacy" class={linkClass}>Privacy Policy</a></li>
+        <li><a href="/" class={linkClass}>Choose a spa</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div class="border-t border-ivory-100/10">
+    <p class="mx-auto max-w-6xl px-5 py-6 text-xs tracking-wide text-mist md:px-8">
+      © {year} KAMA Spa · Dublin · Adults only (18+)
+    </p>
+  </div>
+</footer>

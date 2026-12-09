@@ -1,0 +1,61 @@
+---
+import type { Location } from '../data/locations';
+import Logo from './Logo.astro';
+
+interface Props {
+  /** On a spa page: in-page navigation, the booking button and a way back to the picker. */
+  location?: Location;
+}
+
+const { location } = Astro.props;
+
+const nav = [
+  { href: '#treatments', label: 'Treatments' },
+  { href: '#therapists', label: 'Therapists' },
+  { href: '#the-spa', label: 'The Spa' },
+  { href: '#faq', label: 'FAQ' },
+  { href: '#visit', label: 'Visit' },
+];
+---
+
+<header class="on-dark sticky top-0 z-30 border-b border-ivory-100/10 bg-navy-900/95 text-ivory-100 backdrop-blur">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-3 md:px-8">
+    <a href={location ? `/${location.slug}` : '/'} aria-label={location ? location.name : 'KAMA Spa'}>
+      <Logo size="sm" descriptor />
+    </a>
+
+    {
+      location && (
+        <nav aria-label="On this page" class="hidden lg:block">
+          <ul class="flex gap-7 text-[0.68rem] font-medium tracking-[0.2em] uppercase">
+            {nav.map((item) => (
+              <li>
+                <a href={item.href} class="text-ivory-200 transition-colors hover:text-gold-300">
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+
+    {
+      location ? (
+        <div class="flex items-center gap-5">
+          <a
+            href="/"
+            class="text-[0.68rem] font-medium tracking-[0.2em] text-mist uppercase hover:text-ivory-100"
+          >
+            Change spa
+          </a>
+          <a href="#book" class="btn btn-gold hidden min-h-10 px-4 py-2 md:inline-flex">
+            Book
+          </a>
+        </div>
+      ) : (
+        <span class="text-[0.68rem] font-medium tracking-[0.3em] text-mist uppercase">Dublin</span>
+      )
+    }
+  </div>
+</header>

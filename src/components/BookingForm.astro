@@ -1,0 +1,376 @@
+---
+/**
+ * Pre-booking (client's flow): date -> therapist on duty that day -> treatment ->
+ * duration -> preferred time -> name. Opens WhatsApp to THIS spa's reception with
+ * a ready-made English message; reception still confirms every booking by hand.
+ * Nothing is stored or sent anywhere else (no email, no account, no payment).
+ */
+import type { Location } from '../data/locations';
+import { digitsOnly } from '../lib/contact';
+
+interface Props {
+  location: Location;
+}
+
+const { location } = Astro.props;
+
+const data = {
+  id: location.id,
+  // The greeting names the spa and district, so reception sees at once where the client wants to book.
+  name: `${location.name} (${location.district})`,
+  whatsapp: digitsOnly(location.whatsapp.e164),
+  open: location.hours.open,
+  close: location.hours.close,
+  lastAppointment: location.hours.lastAppointment,
+  treatments: location.menu.flatMap((category) =>
+    category.treatments.map(({ id, name, options }) => ({ id, name, options })),
+  ),
+  schedule: location.schedule,
+};
+---
+
+<section id="book" class="on-dark bg-navy-900 text-ivory-100" aria-labelledby="book-title">
+  <div class="mx-auto grid max-w-6xl gap-14 px-5 py-24 md:grid-cols-[5fr_7fr] md:px-8">
+    <div>
+      <p class="eyebrow">Book Your Experience</p>
+      <h2 id="book-title" class="mt-4 text-5xl md:text-6xl">Your Moment Awaits.</h2>
+      <p class="mt-6 font-display text-2xl text-ivory-200 italic">Your moment of relaxation begins here.</p>
+      <p class="mt-6 text-sm leading-relaxed text-ivory-200">
+        Choose your date, treatment and preferred time. Your request opens in WhatsApp, addressed
+        to our {location.area} reception, who will confirm your appointment.
+      </p>
+      <p class="mt-4 text-sm leading-relaxed text-ivory-200">
+        No deposit is required. Payment is made on arrival, by cash or bank transfer.
+      </p>
+    </div>
+
+    <form class="booking-form space-y-7" data-booking novalidate>
+      <fieldset>
+        <legend>Select your date</legend>
+        <select name="date" class="field" aria-label="Date"></select>
+      </fieldset>
+
+      <fieldset data-step="therapist" hidden>
+        <legend>Choose your therapist</legend>
+        <select name="therapist" class="field" aria-label="Therapist"></select>
+        <p class="mt-2 text-xs text-mist" data-therapist-hint>
+          Therapists on duty that day. Appointment times are confirmed by reception.
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Choose your treatment</legend>
+        <select name="treatment" class="field" aria-label="Treatment">
+          <option value="">Select a treatment</option>
+          {
+            location.menu.map((category) => (
+              <optgroup label={category.name}>
+                {category.treatments.map((treatment) => (
+                  <option value={treatment.id}>{treatment.name}</option>
+                ))}
+              </optgroup>
+            ))
+          }
+        </select>
+      </fieldset>
+
+      <fieldset>
+        <legend>Select your duration</legend>
+        <div class="grid grid-cols-2 gap-3">
+          {
+            [30, 60].map((minutes) => (
+              <label class="cursor-pointer">
+                <input type="radio" name="duration" value={minutes} class="peer sr-only" />
+                <span class="flex items-baseline justify-between border border-ivory-100/25 bg-navy-800 px-4 py-3 transition-colors peer-checked:border-gold-400 peer-checked:bg-navy-700 peer-focus-visible:outline-2 peer-focus-visible:outline-gold-400">
+                  <span class="text-sm">{minutes} minutes</span>
+                  <span class="font-display text-xl text-gold-300" data-price-for={minutes}>—</span>
+                </span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Preferred time</legend>
+        <select name="time" class="field" aria-label="Preferred time"></select>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your name</legend>
+        <input
+          name="name"
+          class="field"
+          aria-label="Your name"
+          autocomplete="given-name"
+          maxlength="60"
+          placeholder="Enter your name"
+        />
+      </fieldset>
+
+      <div class="border border-gold-400/30 p-5" aria-live="polite">
+        <p class="eyebrow">Your selection</p>
+        <div class="mt-3 flex items-end justify-between gap-4">
+          <div>
+            <p class="font-display text-2xl" data-summary>Choose a treatment and duration</p>
+            <p class="mt-1 text-sm text-ivory-200" data-summary-when></p>
+          </div>
+          <p class="font-display text-4xl text-gold-300" data-summary-price></p>
+        </div>
+      </div>
+
+      <p class="text-sm text-terracotta-400" role="alert" data-error hidden></p>
+
+      <button type="submit" class="btn btn-whatsapp w-full">Send request via WhatsApp</button>
+      <p class="text-center text-xs text-mist">
+        All appointments are subject to confirmation by our reception team.
+      </p>
+    </form>
+
+    <noscript>
+      <p class="text-sm text-ivory-200">
+        The booking form needs JavaScript. Please use the WhatsApp button to contact our {location.area}
+        reception directly.
+      </p>
+    </noscript>
+  </div>
+</section>
+
+<script type="application/json" id="booking-data" set:html={JSON.stringify(data)}></script>
+
+<style>
+  .booking-form {
+    counter-reset: step;
+    color-scheme: dark;
+  }
+  .booking-form fieldset:not([hidden]) legend {
+    counter-increment: step;
+  }
+  .booking-form legend {
+    margin-bottom: 0.6rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-ivory-200);
+  }
+  .booking-form legend::before {
+    content: counter(step, decimal-leading-zero) " — ";
+    color: var(--color-gold-400);
+  }
+</style>
+
+<script>
+  interface TreatmentOption {
+    minutes: number;
+    price: number;
+  }
+  interface BookingData {
+    id: string;
+    name: string;
+    whatsapp: string;
+    open: string;
+    close: string;
+    lastAppointment: string;
+    treatments: { id: string; name: string; options: TreatmentOption[] }[];
+    schedule: { date: string; therapists: string[] }[];
+  }
+
+  const TZ = 'Europe/Dublin';
+  const form = document.querySelector<HTMLFormElement>('[data-booking]');
+  const raw = document.getElementById('booking-data')?.textContent;
+  if (form && raw) init(form, JSON.parse(raw) as BookingData);
+
+  function init(form: HTMLFormElement, data: BookingData) {
+    const field = <T extends Element>(name: string) => form.elements.namedItem(name) as unknown as T;
+    const date = field<HTMLSelectElement>('date');
+    const therapist = field<HTMLSelectElement>('therapist');
+    const treatment = field<HTMLSelectElement>('treatment');
+    const time = field<HTMLSelectElement>('time');
+    const name = field<HTMLInputElement>('name');
+    const therapistStep = form.querySelector<HTMLFieldSetElement>('[data-step="therapist"]')!;
+    const therapistHint = form.querySelector<HTMLElement>('[data-therapist-hint]')!;
+    const summary = form.querySelector<HTMLElement>('[data-summary]')!;
+    const summaryWhen = form.querySelector<HTMLElement>('[data-summary-when]')!;
+    const summaryPrice = form.querySelector<HTMLElement>('[data-summary-price]')!;
+    const error = form.querySelector<HTMLElement>('[data-error]')!;
+
+    const toMinutes = (hhmm: string) => {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    };
+    const formatTime = (total: number) => {
+      const h = Math.floor(total / 60);
+      const m = total % 60;
+      const suffix = h >= 12 ? 'pm' : 'am';
+      const hour = h % 12 === 0 ? 12 : h % 12;
+      return m === 0 ? `${hour} ${suffix}` : `${hour}:${String(m).padStart(2, '0')} ${suffix}`;
+    };
+
+    // "Now" in Dublin, whatever the visitor's own time zone.
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: TZ,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '0';
+    const today = `${part('year')}-${part('month')}-${part('day')}`;
+    const nowMinutes = Number(part('hour')) * 60 + Number(part('minute'));
+
+    const open = toMinutes(data.open);
+    const close = toMinutes(data.close);
+    const last = toMinutes(data.lastAppointment);
+    const hasSchedule = data.schedule.length > 0;
+
+    /** Start times every 30 min; the treatment must end by closing time. */
+    const slots = (day: string, minutes: number) => {
+      const latest = Math.min(last, close - minutes);
+      const earliest = day === today ? Math.max(open, Math.ceil((nowMinutes + 30) / 30) * 30) : open;
+      const out: number[] = [];
+      for (let t = earliest; t <= latest; t += 30) out.push(t);
+      return out;
+    };
+
+    const longDate = new Intl.DateTimeFormat('en-IE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const shortDate = new Intl.DateTimeFormat('en-IE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+    // Next 14 days (the length of the fortnightly rota). Today only while slots remain.
+    const [y, m, d] = today.split('-').map(Number);
+    date.add(new Option('Select a date', ''));
+    for (let i = 0; i < 14; i++) {
+      const day = new Date(Date.UTC(y, m - 1, d + i));
+      const value = day.toISOString().slice(0, 10);
+      if (i === 0 && slots(value, 30).length === 0) continue;
+      const prefix = i === 0 ? 'Today · ' : i === 1 ? 'Tomorrow · ' : '';
+      const option = new Option(prefix + shortDate.format(day), value);
+      option.dataset.long = longDate.format(day);
+      date.add(option);
+    }
+
+    const selectedTreatment = () => data.treatments.find((t) => t.id === treatment.value);
+    const selectedMinutes = () =>
+      Number(form.querySelector<HTMLInputElement>('input[name="duration"]:checked')?.value ?? 0);
+    const selectedOption = () => selectedTreatment()?.options.find((o) => o.minutes === selectedMinutes());
+
+    function updateTherapists() {
+      therapistStep.hidden = !hasSchedule;
+      therapist.replaceChildren(new Option('No preference', ''));
+      const day = data.schedule.find((s) => s.date === date.value);
+      day?.therapists.forEach((n) => therapist.add(new Option(n, n)));
+      therapistHint.textContent =
+        date.value && !day
+          ? 'Our team for this date has not been published yet. Reception will advise.'
+          : 'Therapists on duty that day. Appointment times are confirmed by reception.';
+    }
+
+    function updatePrices() {
+      const t = selectedTreatment();
+      form.querySelectorAll<HTMLElement>('[data-price-for]').forEach((el) => {
+        const option = t?.options.find((o) => o.minutes === Number(el.dataset.priceFor));
+        el.textContent = option ? `€${option.price}` : '—';
+      });
+    }
+
+    function updateTimes() {
+      const keep = time.value;
+      time.replaceChildren(new Option(date.value ? 'Select a time' : 'Select a date first', ''));
+      if (date.value) {
+        slots(date.value, selectedMinutes() || 30).forEach((t) => time.add(new Option(formatTime(t), String(t))));
+      }
+      if ([...time.options].some((o) => o.value === keep)) time.value = keep;
+    }
+
+    function updateSummary() {
+      const t = selectedTreatment();
+      const option = selectedOption();
+      summary.textContent = t
+        ? `${t.name}${option ? ` · ${option.minutes} min` : ''}`
+        : 'Choose a treatment and duration';
+      summaryPrice.textContent = option ? `€${option.price}` : '';
+      summaryWhen.textContent = [
+        date.selectedOptions[0]?.dataset.long ?? '',
+        time.value ? formatTime(Number(time.value)) : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
+
+    form.addEventListener('change', (event) => {
+      const target = event.target as HTMLInputElement;
+      if (target === (date as unknown)) {
+        updateTherapists();
+        updateTimes();
+      }
+      if (target === (treatment as unknown)) updatePrices();
+      if (target.name === 'duration') updateTimes();
+      error.hidden = true;
+      updateSummary();
+    });
+
+    // "Book this treatment" links in the menu pre-select the treatment.
+    document.querySelectorAll<HTMLElement>('[data-book-treatment]').forEach((link) => {
+      link.addEventListener('click', () => {
+        treatment.value = link.dataset.bookTreatment ?? '';
+        updatePrices();
+        updateSummary();
+      });
+    });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const t = selectedTreatment();
+      const option = selectedOption();
+      const client = name.value.trim();
+      const missing = [
+        !date.value && 'date',
+        !t && 'treatment',
+        !option && 'duration',
+        !time.value && 'time',
+        !client && 'name',
+      ].filter(Boolean);
+
+      if (!t || !option || missing.length) {
+        error.textContent = `Please choose your ${missing.join(', ')}.`;
+        error.hidden = false;
+        return;
+      }
+
+      const lines = [
+        `Hello ${data.name}, I would like to request an appointment:`,
+        '',
+        `Date: ${date.selectedOptions[0]?.dataset.long ?? date.value}`,
+        ...(hasSchedule ? [`Therapist: ${therapist.value || 'No preference'}`] : []),
+        `Treatment: ${t.name}`,
+        `Duration: ${option.minutes} minutes (€${option.price})`,
+        `Preferred time: ${formatTime(Number(time.value))}`,
+        `Name: ${client}`,
+        '',
+        'Thank you.',
+      ];
+      const url = `https://wa.me/${data.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
+
+      const w = window as unknown as { dataLayer?: Record<string, unknown>[] };
+      w.dataLayer = w.dataLayer ?? [];
+      w.dataLayer.push({
+        event: `whatsapp_click_${data.id}`,
+        location_id: data.id,
+        placement: 'booking_form',
+        treatment: t.name,
+        duration: option.minutes,
+      });
+
+      const win = window.open(url, '_blank');
+      if (win) win.opener = null;
+      else window.location.href = url;
+    });
+
+    updateTherapists();
+    updatePrices();
+    updateTimes();
+    updateSummary();
+  }
+</script>

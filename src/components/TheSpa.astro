@@ -1,0 +1,32 @@
+---
+/** The Spa: the space itself. Real photos of THIS location only (client's rule). */
+import type { Location } from '../data/locations';
+import Photo from './Photo.astro';
+
+interface Props {
+  location: Location;
+}
+
+const { location } = Astro.props;
+---
+
+<section id="the-spa" class="bg-ivory-100" aria-labelledby="spa-title">
+  <div class="mx-auto grid max-w-6xl gap-12 px-5 py-24 md:grid-cols-[5fr_7fr] md:items-center md:px-8">
+    <div>
+      <p class="eyebrow">The Spa</p>
+      <h2 id="spa-title" class="mt-4 text-5xl text-navy-900">{location.copy.spaTitle}</h2>
+      {location.copy.spaText.map((paragraph) => <p class="mt-5 leading-relaxed text-cocoa-700">{paragraph}</p>)}
+    </div>
+
+    <div class="grid grid-cols-2 gap-4">
+      <Photo
+        alt={`Reception at ${location.name}`}
+        placeholder="Photo: reception"
+        class="col-span-2 aspect-[16/9]"
+        tone="light"
+      />
+      <Photo alt={`Treatment suite at ${location.name}`} placeholder="Photo: treatment suite" class="aspect-square" tone="light" />
+      <Photo alt={`Details at ${location.name}`} placeholder="Photo: details" class="aspect-square" tone="light" />
+    </div>
+  </div>
+</section>

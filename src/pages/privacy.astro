@@ -1,0 +1,88 @@
+---
+/**
+ * DRAFT. Needs the company's legal name and a contact email, and a review
+ * before launch (GDPR, including WhatsApp conversations).
+ */
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Privacy Policy | KAMA Spa Dublin" description="How KAMA Spa protects your privacy.">
+  <SiteHeader />
+
+  <main class="flex-1 bg-ivory-100">
+    <div class="mx-auto max-w-3xl px-5 py-20 md:px-8">
+      <p class="eyebrow">Information</p>
+      <h1 class="mt-4 text-5xl text-navy-900 md:text-6xl">Privacy Policy</h1>
+      <p class="mt-6 font-display text-xl text-cocoa-700 italic">
+        Discretion is at the heart of KAMA Spa, online as well as in our treatment suites.
+      </p>
+
+      <div class="mt-12 space-y-10 leading-relaxed text-cocoa-700 [&_h2]:mb-3 [&_h2]:text-3xl [&_h2]:text-navy-900">
+        <section>
+          <h2>Who we are</h2>
+          <p>This website is run by KAMA Spa, Dublin, Ireland. Contact: TODO (legal name and email).</p>
+        </section>
+
+        <section>
+          <h2>What we do not collect</h2>
+          <ul class="list-disc space-y-2 pl-5">
+            <li>No account or registration.</li>
+            <li>No email address.</li>
+            <li>No payment details: payment is made at the spa.</li>
+            <li>No medical information.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Booking requests</h2>
+          <p>
+            The booking form does not send or store anything on this website. It prepares a message
+            that opens in WhatsApp, addressed to the spa you chose. Your conversation then takes
+            place directly with that spa's reception, through WhatsApp or your phone provider.
+          </p>
+        </section>
+
+        <section>
+          <h2>What this website stores</h2>
+          <ul class="list-disc space-y-2 pl-5">
+            <li>
+              Your age confirmation and your cookie choice, saved in your own browser so we do not ask
+              again.
+            </li>
+            <li>
+              Only if you accept cookies: Google Analytics and Google Ads measure visits and which ads
+              bring people to us.
+            </li>
+            <li>The map on each spa page is from Google Maps and only loads when you ask for it.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Your rights</h2>
+          <p>
+            You can ask us what data we hold about you and ask us to delete it. You can also complain
+            to the Data Protection Commission (dataprotection.ie).
+          </p>
+        </section>
+
+        <section>
+          <h2>Change your cookie choice</h2>
+          <button type="button" class="btn btn-line text-navy-900" data-reset-consent>Reset cookie preferences</button>
+        </section>
+      </div>
+
+      <script is:inline>
+        document.querySelector('[data-reset-consent]').addEventListener('click', function () {
+          try {
+            localStorage.removeItem('kama-consent');
+          } catch (e) {}
+          location.reload();
+        });
+      </script>
+    </div>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>

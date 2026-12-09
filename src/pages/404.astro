@@ -1,0 +1,16 @@
+---
+import Logo from '../components/Logo.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page not found | KAMA Spa Dublin" noindex>
+  <main class="on-dark flex flex-1 flex-col items-center justify-center bg-navy-900 px-5 py-24 text-center text-ivory-100">
+    <Logo size="lg" descriptor />
+    <span class="rule mt-10"></span>
+    <h1 class="mt-10 text-5xl">This page does not exist</h1>
+    <p class="mt-6 text-ivory-200">Choose one of our spas to see how to book.</p>
+    <a href="/" class="btn btn-gold mt-10">Choose a spa</a>
+  </main>
+  <SiteFooter />
+</BaseLayout>

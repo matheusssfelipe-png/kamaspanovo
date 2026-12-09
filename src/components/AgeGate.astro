@@ -1,0 +1,54 @@
+---
+/**
+ * Step 1 of the brief: 18+ confirmation.
+ * Rendered on every page, so visitors who land straight on a spa page from
+ * Google Maps or an ad also pass through it. Whether it shows is decided by the
+ * inline script in BaseLayout's <head>, before first paint (no flash).
+ * The page content stays in the HTML underneath, so Google can still read it.
+ */
+import { site } from '../data/site';
+import Logo from './Logo.astro';
+---
+
+<div
+  class="age-gate on-dark fixed inset-0 z-[100] items-center justify-center bg-navy-900 p-6 text-ivory-100"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="age-gate-title"
+  aria-describedby="age-gate-desc"
+>
+  <div class="flex w-full max-w-md flex-col items-center text-center">
+    <Logo size="lg" descriptor />
+    <span class="rule my-10"></span>
+    <h2 id="age-gate-title" class="text-4xl md:text-5xl">Are you 18 or over?</h2>
+    <p id="age-gate-desc" class="mt-5 text-sm leading-relaxed text-ivory-200">
+      This website is intended for adults aged 18 and over. Please confirm your age to continue.
+    </p>
+    <div class="mt-10 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
+      <button type="button" class="btn btn-gold" data-age-yes>Yes, I am 18 or over</button>
+      <a href={site.ageGateExitUrl} class="btn btn-line text-ivory-100" data-age-no>No, leave</a>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    if (!root.classList.contains('age-gate-open')) return;
+
+    var page = document.getElementById('page');
+    var yes = document.querySelector('[data-age-yes]');
+    if (page) page.setAttribute('inert', '');
+    if (yes) yes.focus();
+
+    yes.addEventListener('click', function () {
+      try {
+        localStorage.setItem('kama-age-ok', '1');
+      } catch (e) {}
+      root.classList.remove('age-gate-open');
+      if (page) page.removeAttribute('inert');
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: 'age_confirmed' });
+    });
+  })();
+</script>

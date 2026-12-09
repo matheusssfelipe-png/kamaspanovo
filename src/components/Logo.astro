@@ -1,0 +1,36 @@
+---
+/** Text wordmark until the client's logo file arrives: K A M A / BOUTIQUE MASSAGE SPA. */
+interface Props {
+  size?: 'sm' | 'md' | 'lg';
+  descriptor?: boolean;
+  class?: string;
+}
+
+const { size = 'md', descriptor = false, class: className = '' } = Astro.props;
+const sizes = {
+  sm: 'text-2xl',
+  md: 'text-3xl',
+  lg: 'text-5xl md:text-6xl',
+};
+const descriptorSizes = {
+  sm: 'mt-1 text-[0.5rem]',
+  md: 'mt-2 text-[0.55rem]',
+  lg: 'mt-4 text-[0.65rem]',
+};
+---
+
+<span class:list={['inline-flex flex-col items-center leading-none', className]}>
+  <span class:list={['wordmark text-gold-400', sizes[size]]}>Kama</span>
+  {
+    descriptor && (
+      <span
+        class:list={[
+          'mr-[-0.42em] font-medium tracking-[0.42em] text-ivory-200 uppercase',
+          descriptorSizes[size],
+        ]}
+      >
+        Boutique Massage Spa
+      </span>
+    )
+  }
+</span>

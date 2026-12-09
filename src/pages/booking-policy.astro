@@ -1,0 +1,50 @@
+---
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { conductStatement, policyGroups } from '../data/policies';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const groups = policyGroups();
+---
+
+<BaseLayout
+  title="Booking Policy | KAMA Spa Dublin"
+  description="Booking, payment, cancellation, late arrival, hygiene and health policies at KAMA Spa, Dublin."
+>
+  <SiteHeader />
+
+  <main class="flex-1 bg-ivory-100">
+    <div class="mx-auto max-w-3xl px-5 py-20 md:px-8">
+      <p class="eyebrow">Information</p>
+      <h1 class="mt-4 text-5xl text-navy-900 md:text-6xl">Booking Policy</h1>
+      <p class="mt-6 leading-relaxed text-cocoa-700">
+        These policies apply to both KAMA Spa locations, Portobello (Dublin 8) and St. Stephen's
+        Green (Dublin 2).
+      </p>
+
+      {
+        groups.map((group) => (
+          <section class="mt-14">
+            <h2 class="text-3xl text-navy-900">{group.title}</h2>
+            <dl class="mt-6 space-y-6">
+              {group.items.map((item) => (
+                <div>
+                  <dt class="font-medium text-cocoa-900">{item.question}</dt>
+                  {item.answer.map((paragraph) => (
+                    <dd class="mt-2 text-sm leading-relaxed text-cocoa-700">{paragraph}</dd>
+                  ))}
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))
+      }
+
+      <blockquote class="mt-16 border-l-2 border-terracotta-500 pl-6 font-display text-xl text-cocoa-900 italic">
+        {conductStatement}
+      </blockquote>
+    </div>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>

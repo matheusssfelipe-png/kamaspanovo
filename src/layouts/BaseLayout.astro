@@ -1,0 +1,84 @@
+---
+import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource-variable/montserrat';
+import '../styles/global.css';
+
+import Analytics from '../components/Analytics.astro';
+import AgeGate from '../components/AgeGate.astro';
+import CookieConsent from '../components/CookieConsent.astro';
+import { site } from '../data/site';
+
+interface Props {
+  title: string;
+  description?: string;
+  noindex?: boolean;
+  /** Extra classes for <body>, e.g. bottom padding for the mobile contact bar. */
+  bodyClass?: string;
+}
+
+const { title, description = site.description, noindex = false, bodyClass = '' } = Astro.props;
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+const canonical = new URL(path, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en-IE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IE" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+
+    <meta name="theme-color" content="#142536" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <!-- Decide on the age gate before first paint. -->
+    <script is:inline>
+      (function () {
+        var ok = false;
+        try {
+          ok = localStorage.getItem('kama-age-ok') === '1';
+        } catch (e) {}
+        if (!ok) document.documentElement.classList.add('age-gate-open');
+      })();
+    </script>
+
+    <Analytics />
+    <slot name="head" />
+  </head>
+  <body class:list={['flex min-h-dvh flex-col font-sans', bodyClass]}>
+    <div id="page" class="flex min-h-dvh flex-col">
+      <slot />
+    </div>
+
+    <AgeGate />
+    <CookieConsent />
+
+    <!-- Click tracking: any element with data-track pushes an event to GTM. -->
+    <script is:inline>
+      document.addEventListener('click', function (event) {
+        var el = event.target.closest && event.target.closest('[data-track]');
+        if (!el) return;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: el.getAttribute('data-track'),
+          location_id: el.getAttribute('data-location') || undefined,
+          placement: el.getAttribute('data-placement') || undefined,
+          link_url: el.href || undefined,
+        });
+      });
+    </script>
+  </body>
+</html>

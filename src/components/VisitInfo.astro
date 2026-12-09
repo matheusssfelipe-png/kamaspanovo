@@ -1,0 +1,95 @@
+---
+/**
+ * Visit Our Spa: street only (no house number), hours, this spa's own number,
+ * and a map of the street. The map loads only on request: Google Maps sets
+ * cookies (consent, EU) and is heavy (PageSpeed for Google Ads).
+ */
+import type { Location } from '../data/locations';
+import { isPlaceholder, mapsEmbedSrc } from '../lib/contact';
+import { formatTime } from '../lib/hours';
+import ContactActions from './ContactActions.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  location: Location;
+}
+
+const { location } = Astro.props;
+const street = isPlaceholder(location.address.street) ? location.address.area : location.address.street;
+---
+
+<section id="visit" class="bg-ivory-50" aria-labelledby="visit-title">
+  <div class="mx-auto max-w-6xl px-5 py-24 md:px-8">
+    <div class="text-center">
+      <p class="eyebrow">{location.area} · {location.district}</p>
+      <h2 id="visit-title" class="mt-4 text-5xl text-navy-900 md:text-6xl">Visit Our Spa</h2>
+      <p class="mt-4 font-display text-xl text-cocoa-700 italic">{location.copy.visitTagline}</p>
+    </div>
+
+    <div class="mt-16 grid gap-12 text-center md:grid-cols-3">
+      <div>
+        <Icon name="pin" class="mx-auto size-6 text-terracotta-500" />
+        <h3 class="mt-4 text-[0.7rem] font-semibold tracking-[0.25em] text-terracotta-700 uppercase">Our Location</h3>
+        <address class="mt-4 font-display text-2xl text-navy-900 not-italic">
+          {street}<br />
+          {location.address.area === street ? '' : `${location.address.area}, `}{location.address.postalCode}, Ireland
+        </address>
+        <p class="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-cocoa-700">
+          For your privacy and comfort, the full address will be provided upon confirmation of your
+          appointment.
+        </p>
+      </div>
+
+      <div>
+        <Icon name="clock" class="mx-auto size-6 text-terracotta-500" />
+        <h3 class="mt-4 text-[0.7rem] font-semibold tracking-[0.25em] text-terracotta-700 uppercase">Opening Hours</h3>
+        <p class="mt-4 text-sm text-cocoa-700">{location.hours.days}</p>
+        <p class="font-display text-3xl text-navy-900">
+          {formatTime(location.hours.open)} – {formatTime(location.hours.close)}
+        </p>
+        <p class="mt-2 text-sm text-cocoa-700">
+          Last appointment at {formatTime(location.hours.lastAppointment)}
+        </p>
+        <p class="text-sm text-cocoa-700">Open 7 days a week</p>
+      </div>
+
+      <div>
+        <Icon name="phone" class="mx-auto size-6 text-terracotta-500" />
+        <h3 class="mt-4 text-[0.7rem] font-semibold tracking-[0.25em] text-terracotta-700 uppercase">
+          Contact Our Reception
+        </h3>
+        <p class="mt-4 font-display text-3xl text-navy-900">{location.phone.display}</p>
+        <p class="mt-1 text-sm text-cocoa-700">Calls & WhatsApp enquiries</p>
+        <ContactActions location={location} placement="visit_section" book={false} class="mt-5 justify-center text-navy-900" />
+      </div>
+    </div>
+
+    <div
+      class="on-dark relative mt-16 overflow-hidden bg-navy-900 text-ivory-100"
+      data-map
+      data-src={mapsEmbedSrc(location)}
+      data-title={`Map: ${location.address.area}, ${location.district}`}
+    >
+      <div class="flex aspect-[4/3] flex-col items-center justify-center gap-4 p-8 text-center md:aspect-[21/8]">
+        <p class="font-display text-3xl">{street}, {location.district}</p>
+        <button type="button" class="btn btn-line" data-map-load>Show the area on a map</button>
+        <p class="max-w-xs text-xs text-mist">Loads Google Maps, which may set its own cookies.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+  document.querySelectorAll('[data-map-load]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var box = button.closest('[data-map]');
+      var iframe = document.createElement('iframe');
+      iframe.src = box.getAttribute('data-src');
+      iframe.title = box.getAttribute('data-title');
+      iframe.loading = 'lazy';
+      iframe.referrerPolicy = 'no-referrer-when-downgrade';
+      iframe.className = 'absolute inset-0 h-full w-full border-0';
+      box.appendChild(iframe);
+    });
+  });
+</script>

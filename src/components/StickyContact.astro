@@ -1,0 +1,77 @@
+---
+/**
+ * Always-visible contact for the current spa.
+ * Mobile: bottom bar with Book / WhatsApp / Call.
+ * Desktop: round WhatsApp button, original green with the white icon, bottom right
+ * ("Chat with us"), as the client approved.
+ */
+import type { Location } from '../data/locations';
+import { telHref, trackingEvent, whatsappHref } from '../lib/contact';
+import Icon from './Icon.astro';
+
+interface Props {
+  location: Location;
+}
+
+const { location } = Astro.props;
+const wa = whatsappHref(location);
+const waEvent = trackingEvent('whatsapp', location);
+---
+
+<!-- Mobile: bottom bar -->
+<div
+  class="on-dark fixed inset-x-0 bottom-0 z-40 border-t border-gold-400/20 bg-navy-950/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
+>
+  <p class="mb-2 text-center text-[0.6rem] font-medium tracking-[0.25em] text-mist uppercase">
+    {location.area} · {location.district}
+  </p>
+  <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
+    <a href="#book" class="btn btn-gold min-h-12 px-2 tracking-[0.12em]">Book</a>
+    <a
+      href={wa}
+      target="_blank"
+      rel="noopener"
+      class="btn btn-whatsapp min-h-12 px-2 tracking-[0.12em]"
+      aria-label={`WhatsApp ${location.name}`}
+      data-track={waEvent}
+      data-location={location.id}
+      data-placement="sticky_mobile"
+    >
+      <Icon name="whatsapp" class="size-5" />
+      WhatsApp
+    </a>
+    <a
+      href={telHref(location)}
+      class="btn btn-line min-h-12 px-4 text-ivory-100"
+      aria-label={`Call ${location.name} on ${location.phone.display}`}
+      data-track={trackingEvent('call', location)}
+      data-location={location.id}
+      data-placement="sticky_mobile"
+    >
+      <Icon name="phone" class="size-5" />
+    </a>
+  </div>
+</div>
+
+<!-- Desktop: floating round WhatsApp -->
+<a
+  href={wa}
+  target="_blank"
+  rel="noopener"
+  class="group fixed right-6 bottom-6 z-40 hidden items-center gap-3 md:flex"
+  aria-label={`Chat with ${location.name} on WhatsApp`}
+  data-track={waEvent}
+  data-location={location.id}
+  data-placement="floating_desktop"
+>
+  <span
+    class="bg-navy-900 px-3 py-1.5 text-[0.65rem] font-semibold tracking-[0.18em] text-ivory-100 uppercase shadow-lg"
+  >
+    Chat with us
+  </span>
+  <span
+    class="flex size-14 items-center justify-center rounded-full bg-whatsapp text-white shadow-xl shadow-black/30 transition-transform group-hover:scale-105"
+  >
+    <Icon name="whatsapp" class="size-7" />
+  </span>
+</a>

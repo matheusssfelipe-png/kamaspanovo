@@ -1,0 +1,154 @@
+---
+/**
+ * Steps 3 and 4 of the brief: one page per spa, following the client's home
+ * page plan (hero, philosophy, treatments, therapists, the spa, booking, FAQ, visit).
+ *   /dublin-8-portobello       (Google Business Profile of Dublin 8 links here)
+ *   /dublin-2-stephens-green   (Google Business Profile of Dublin 2 links here)
+ */
+import BookingForm from '../components/BookingForm.astro';
+import ContactActions from '../components/ContactActions.astro';
+import Faq from '../components/Faq.astro';
+import Photo from '../components/Photo.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import StickyContact from '../components/StickyContact.astro';
+import TherapistGallery from '../components/TherapistGallery.astro';
+import TheSpa from '../components/TheSpa.astro';
+import TreatmentMenu from '../components/TreatmentMenu.astro';
+import VisitInfo from '../components/VisitInfo.astro';
+import { allLocations, type Location } from '../data/locations';
+import { site } from '../data/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { isPlaceholder } from '../lib/contact';
+import { validateLocations } from '../lib/validate';
+
+export function getStaticPaths() {
+  validateLocations(allLocations);
+  return allLocations.map((location) => ({
+    params: { location: location.slug },
+    props: { location },
+  }));
+}
+
+interface Props {
+  location: Location;
+}
+
+const { location } = Astro.props;
+const other = allLocations.find((item) => item.id !== location.id)!;
+const pageUrl = new URL(`/${location.slug}`, Astro.site).href;
+
+// Structured data: street only, never the house number (client's privacy rule).
+const jsonLd = isPlaceholder(location.phone.e164)
+  ? null
+  : {
+      '@context': 'https://schema.org',
+      '@type': 'DaySpa',
+      name: location.name,
+      url: pageUrl,
+      telephone: location.phone.e164,
+      priceRange: '€€€',
+      address: {
+        '@type': 'PostalAddress',
+        ...(isPlaceholder(location.address.street) ? {} : { streetAddress: location.address.street }),
+        addressLocality: 'Dublin',
+        addressRegion: location.district,
+        addressCountry: 'IE',
+      },
+      openingHoursSpecification: {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        opens: location.hours.open,
+        closes: location.hours.close,
+      },
+    };
+---
+
+<BaseLayout
+  title={`${location.name} | Boutique Massage Spa in ${location.district}, Dublin`}
+  description={`${location.tagline} The Art of Touch. Book directly with our ${location.area} reception.`}
+  bodyClass="pb-28 md:pb-0"
+>
+  {jsonLd && <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+
+  <SiteHeader location={location} />
+
+  <main>
+    <!-- Hero -->
+    <section class="on-dark bg-navy-900 text-ivory-100">
+      <div class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-20 md:grid-cols-[7fr_5fr] md:gap-14 md:px-8 md:pt-20 md:pb-28">
+        <div>
+          <p class="eyebrow">{location.area} · {location.district}</p>
+          <h1 class="mt-5 text-6xl md:text-8xl">{site.tagline}</h1>
+          <p class="mt-5 font-display text-2xl text-gold-300 italic md:text-3xl">{site.subline}</p>
+          <p class="mt-6 max-w-md leading-relaxed text-ivory-200">
+            An exclusive sanctuary where the art of massage meets refined comfort, tranquillity and
+            sensory well-being.
+          </p>
+
+          <ContactActions location={location} placement="hero" class="mt-10" />
+
+          <p class="mt-6 max-w-md text-xs leading-relaxed text-mist">
+            You are booking at <span class="text-ivory-100">{location.name} ({location.district})</span>.
+            These buttons go straight to this spa's own reception.
+          </p>
+        </div>
+
+        <Photo src={location.photo} alt={location.name} placeholder={`Photo: ${location.area}`} eager />
+      </div>
+    </section>
+
+    <!-- The KAMA philosophy -->
+    <section class="bg-ivory-100">
+      <div class="mx-auto max-w-3xl px-5 py-24 text-center md:px-8">
+        <p class="eyebrow">The KAMA Philosophy</p>
+        <h2 class="mt-4 text-5xl text-navy-900 md:text-6xl">Beyond the Ordinary.</h2>
+        <span class="rule mx-auto mt-8"></span>
+        <p class="mt-8 font-display text-2xl text-cocoa-900 italic">
+          At KAMA Spa, we believe that true relaxation is an art.
+        </p>
+        <p class="mt-6 leading-relaxed text-cocoa-700">
+          Inspired by Eastern traditions and enriched by contemporary luxury, our carefully curated
+          massage experiences invite you to disconnect from the outside world and reconnect with your
+          senses.
+        </p>
+        <p class="mt-4 leading-relaxed text-cocoa-700">
+          Every detail has been thoughtfully considered to offer an atmosphere of privacy, comfort and
+          understated elegance.
+        </p>
+      </div>
+    </section>
+
+    <TreatmentMenu location={location} />
+    <TherapistGallery location={location} />
+    <TheSpa location={location} />
+    <BookingForm location={location} />
+    <Faq location={location} />
+    <VisitInfo location={location} />
+
+    <!-- Other spa: link to its page, never its number -->
+    <section class="bg-ivory-50 pb-24">
+      <div class="mx-auto max-w-6xl px-5 md:px-8">
+        <a
+          href={`/${other.slug}`}
+          class="group flex flex-col gap-3 border border-cocoa-900/15 p-8 transition-colors hover:border-terracotta-500 md:flex-row md:items-center md:justify-between"
+          data-track="select_location"
+          data-location={other.id}
+          data-placement="other_spa"
+        >
+          <span>
+            <span class="eyebrow">Our other spa</span>
+            <span class="mt-2 block font-display text-3xl text-navy-900">{other.area} · {other.district}</span>
+            <span class="mt-1 block text-sm text-cocoa-700">It has its own team and its own booking line.</span>
+          </span>
+          <span class="text-[0.68rem] font-semibold tracking-[0.2em] text-terracotta-700 uppercase group-hover:underline">
+            Visit {other.shortName} →
+          </span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <SiteFooter location={location} />
+  <StickyContact location={location} />
+</BaseLayout>

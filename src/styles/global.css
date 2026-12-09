@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+/*
+ * KAMA Spa identity (approved by the client):
+ *   Midnight Navy #142536 · Terracotta #B7795D · Antique Gold #C5A66E
+ *   Warm Ivory #F1E9DC · Dark Cocoa #342B25
+ *   Titles: Cormorant Garamond · Text and menus: Montserrat
+ * Contrast: gold only on navy; on ivory use cocoa / terracotta-700 for small text.
+ */
+@theme {
+  --font-display: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-sans: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-navy-950: #0d1a28;
+  --color-navy-900: #142536;
+  --color-navy-800: #1b3046;
+  --color-navy-700: #274361;
+
+  --color-ivory-50: #f8f4ec;
+  --color-ivory-100: #f1e9dc;
+  --color-ivory-200: #e6dac6;
+  --color-ivory-300: #d6c7ae;
+
+  --color-gold-300: #dcc494;
+  --color-gold-400: #c5a66e;
+  --color-gold-500: #a98a52;
+
+  --color-terracotta-400: #c99076;
+  --color-terracotta-500: #b7795d;
+  --color-terracotta-700: #8a5539;
+
+  --color-cocoa-900: #342b25;
+  --color-cocoa-700: #5a4b40;
+
+  --color-mist: #b9b3a7;
+
+  --color-whatsapp: #25d366;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ivory-100);
+    color: var(--color-cocoa-900);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold-400);
+    outline-offset: 3px;
+  }
+
+  [id] {
+    scroll-margin-top: 5rem;
+  }
+}
+
+@layer components {
+  .wordmark {
+    font-family: var(--font-display);
+    letter-spacing: 0.45em;
+    text-transform: uppercase;
+    /* letter-spacing adds space after the last letter: pull it back so it centres */
+    margin-right: -0.45em;
+  }
+
+  .eyebrow {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--color-terracotta-700);
+  }
+  .on-dark .eyebrow,
+  .eyebrow-light {
+    color: var(--color-gold-400);
+  }
+
+  .rule {
+    display: block;
+    height: 1px;
+    width: 3.5rem;
+    background-color: var(--color-gold-400);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    padding: 0.8rem 1.6rem;
+    border-radius: 2px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s;
+  }
+
+  /* Gold: pre-booking ("Book Your Experience"). */
+  .btn-gold {
+    background-color: var(--color-gold-400);
+    color: var(--color-navy-900);
+  }
+  .btn-gold:hover {
+    background-color: var(--color-gold-300);
+  }
+
+  /* Green: direct WhatsApp. The one exception to the palette (client's request). */
+  .btn-whatsapp {
+    background-color: var(--color-whatsapp);
+    color: var(--color-navy-950);
+  }
+  .btn-whatsapp:hover {
+    background-color: #4ade80;
+  }
+
+  .btn-line {
+    border: 1px solid color-mix(in oklab, currentColor 40%, transparent);
+  }
+  .btn-line:hover {
+    border-color: var(--color-gold-400);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 3rem;
+    border: 1px solid color-mix(in oklab, var(--color-ivory-100) 25%, transparent);
+    border-radius: 2px;
+    background-color: var(--color-navy-800);
+    padding: 0.7rem 0.9rem;
+    color: var(--color-ivory-100);
+    font-size: 0.95rem;
+  }
+  .field:focus {
+    border-color: var(--color-gold-400);
+    outline: none;
+  }
+}
+
+/* Age gate: shown only when the head script finds no stored confirmation. */
+.age-gate {
+  display: none;
+}
+html.age-gate-open {
+  overflow: hidden;
+}
+html.age-gate-open .age-gate {
+  display: flex;
+}
+html.age-gate-open .cookie-banner {
+  display: none !important;
+}

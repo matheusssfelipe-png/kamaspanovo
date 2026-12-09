@@ -1,0 +1,65 @@
+---
+/**
+ * Cookie banner for Consent Mode v2. Only rendered when GTM is configured.
+ * Nothing is measured until the visitor accepts (client's "privacy by design").
+ */
+const gtmId = import.meta.env.PUBLIC_GTM_ID;
+---
+
+{
+  gtmId && (
+    <>
+      <div
+        class="cookie-banner on-dark fixed inset-x-3 bottom-24 z-[90] hidden border border-gold-400/30 bg-navy-900 p-5 text-ivory-100 shadow-2xl md:inset-x-auto md:bottom-6 md:left-6 md:max-w-sm"
+        role="region"
+        aria-label="Cookie consent"
+        data-cookie-banner
+      >
+        <p class="text-sm leading-relaxed text-ivory-200">
+          With your permission, we use cookies to understand how visitors find us. No account, email
+          or payment details are ever collected here.{' '}
+          <a href="/privacy" class="text-gold-300 underline underline-offset-4">
+            Privacy Policy
+          </a>
+        </p>
+        <div class="mt-4 flex gap-3">
+          <button type="button" class="btn btn-line min-h-10 flex-1 py-2 text-ivory-100" data-consent="denied">
+            Decline
+          </button>
+          <button type="button" class="btn btn-gold min-h-10 flex-1 py-2" data-consent="granted">
+            Accept
+          </button>
+        </div>
+      </div>
+      <script is:inline>
+        (function () {
+          var banner = document.querySelector('[data-cookie-banner]');
+          if (!banner) return;
+          var stored = null;
+          try {
+            stored = localStorage.getItem('kama-consent');
+          } catch (e) {}
+          if (!stored) banner.classList.remove('hidden');
+
+          banner.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-consent]');
+            if (!button) return;
+            var choice = button.getAttribute('data-consent');
+            try {
+              localStorage.setItem('kama-consent', choice);
+            } catch (e) {}
+            if (choice === 'granted') {
+              gtag('consent', 'update', {
+                ad_storage: 'granted',
+                ad_user_data: 'granted',
+                ad_personalization: 'granted',
+                analytics_storage: 'granted',
+              });
+            }
+            banner.classList.add('hidden');
+          });
+        })();
+      </script>
+    </>
+  )
+}

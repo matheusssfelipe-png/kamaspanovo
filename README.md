@@ -1,0 +1,144 @@
+# KAMA Spa Dublin: site unificado
+
+Um único site (domínio a confirmar: `kamaspadublin.com`) para as duas unidades da KAMA Spa em
+Dublin:
+
+| Unidade | Rota | Perfil do Google Maps aponta para |
+| --- | --- | --- |
+| Dublin 8 · Portobello | `/dublin-8-portobello` | `https://kamaspadublin.com/dublin-8-portobello` |
+| Dublin 2 · St. Stephen's Green | `/dublin-2-stephens-green` | `https://kamaspadublin.com/dublin-2-stephens-green` |
+
+Stack: Astro (site estático) + Tailwind CSS 4, hospedado na Vercel. Conteúdo em inglês (en-IE).
+Sem framework de cliente: o JavaScript do site é só o aviso de idade, o banner de cookies, o
+tracking de cliques e o formulário de agendamento.
+
+## Regra de ouro: nunca misturar os números
+
+Não existe central de agendamento. Cada unidade tem o próprio telefone e o próprio WhatsApp:
+
+| Unidade | Telefone e WhatsApp |
+| --- | --- |
+| Dublin 8 · Portobello | +353 89 976 3979 |
+| Dublin 2 · St. Stephen's Green | +353 83 885 5339 |
+
+- Os números ficam **só** em [src/data/locations.ts](src/data/locations.ts).
+- Cada número aparece **apenas** na página da sua unidade. A página inicial, o rodapé e o link
+  "Our other spa" nunca mostram números, só linkam para a página da outra unidade.
+- O build **falha** se as duas unidades tiverem o mesmo telefone/WhatsApp
+  ([src/lib/validate.ts](src/lib/validate.ts)), mesmo escritos em formatos diferentes.
+- Toda mensagem de WhatsApp cita a unidade ("Hello KAMA Spa Portobello (Dublin 8), …"), para a
+  recepção saber na hora onde o cliente quer agendar.
+
+## Fluxo
+
+1. **Verificação de idade (+18)**: overlay em todas as páginas (não só na home), porque quem chega
+   pelo Google Maps ou por anúncio cai direto na página da unidade. "No, leave" sai para o Google.
+   A confirmação fica salva no navegador. O conteúdo continua no HTML, então o Google o lê.
+2. **Escolha da unidade** (`/`): dois cartões com foto. `/unidades` e `/locations` redirecionam
+   para cá (vercel.json).
+3. **Página da unidade**, nesta ordem:
+   - hero com "Book Your Experience", WhatsApp e Call (números daquela unidade);
+   - filosofia ("Beyond the Ordinary.");
+   - menu de tratamentos com preços ([src/data/treatments.ts](src/data/treatments.ts));
+   - terapeutas (silhuetas discretas, sem rosto);
+   - o espaço (texto da cliente + fotos);
+   - **formulário de agendamento** (ver abaixo);
+   - FAQ / políticas ([src/data/policies.ts](src/data/policies.ts));
+   - "Visit Our Spa": só o nome da rua, horários, contato e mapa (carrega só no clique);
+   - link para a outra unidade, sem número.
+
+> Nota: o briefing listava o seletor em `/unidades`. Ele ficou em `/` (com o aviso de idade por
+> cima) para a home ter conteúdo indexável e a pessoa chegar à escolha sem carregar outra página.
+
+### Formulário de agendamento
+
+Data (próximos 14 dias, horário de Dublin) → terapeuta (só aparece quando houver escala) →
+tratamento → duração (30/60 min, com preço) → horário preferido (de 30 em 30 min, respeitando o
+último atendimento e a duração; hoje só a partir de agora + 30 min) → nome.
+
+Ao enviar, abre o WhatsApp **da unidade** com a mensagem pronta. Nada é gravado no site: sem
+e-mail, conta, pagamento ou dado de saúde. O endereço completo é passado pela recepção depois da
+confirmação.
+
+A escala de terapeutas por dia fica em `schedule` de cada unidade em `locations.ts` (hoje vazia,
+por isso o passo "terapeuta" não aparece). O build falha se a escala citar uma terapeuta que não
+está na lista da unidade.
+
+## Identidade visual
+
+Definida pela cliente: Midnight Navy `#142536`, Terracotta `#B7795D`, Antique Gold `#C5A66E`,
+Warm Ivory `#F1E9DC`, Dark Cocoa `#342B25`. Títulos em Cormorant Garamond, texto em Montserrat
+(ambas auto-hospedadas via Fontsource, sem Google Fonts). Tokens em
+[src/styles/global.css](src/styles/global.css). O verde do WhatsApp é a única cor fora da paleta,
+de propósito, porque é reconhecido na hora.
+
+## Estrutura
+
+```text
+src/
+  data/locations.ts       ← as duas unidades (números, rua, horários, terapeutas, escala, textos)
+  data/treatments.ts      ← menu e preços
+  data/policies.ts        ← FAQ / políticas aprovadas
+  data/site.ts            ← nome, slogan, descrição padrão
+  lib/contact.ts          ← links de WhatsApp/tel/mapa e nomes dos eventos de tracking
+  lib/hours.ts            ← formatação de horários
+  lib/validate.ts         ← trava de build contra números trocados
+  layouts/BaseLayout.astro
+  components/             ← AgeGate, BookingForm, TreatmentMenu, TherapistGallery, VisitInfo, ...
+  pages/index.astro       ← escolha da unidade
+  pages/[location].astro  ← página de cada unidade (gerada a partir de locations.ts)
+  pages/booking-policy.astro
+  pages/privacy.astro     ← RASCUNHO da política de privacidade
+```
+
+## Tracking (GTM + GA4)
+
+Defina `PUBLIC_GTM_ID` (veja [.env.example](.env.example)); sem ele o site sai sem tracking e sem
+banner de cookies. Na Vercel: Project Settings → Environment Variables.
+
+Eventos enviados ao `dataLayer`:
+
+| Evento | Quando |
+| --- | --- |
+| `whatsapp_click_d8` / `whatsapp_click_d2` | clique em qualquer WhatsApp da unidade, inclusive o envio do formulário |
+| `call_click_d8` / `call_click_d2` | clique em ligar |
+| `select_location` | clique num cartão de unidade (parâmetro `location_id`) |
+| `age_confirmed` | confirmou +18 |
+
+Todos levam `location_id` e `placement` (`hero`, `booking_form`, `sticky_mobile`,
+`floating_desktop`, `visit_section`, `other_spa`), para saber qual botão converte. No GTM: um
+trigger "Custom Event" por evento → tag de evento GA4 e tag de conversão do Google Ads.
+
+Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa aceitar o banner.
+
+## Pendências (dados da cliente)
+
+- [ ] **D2**: nome da rua, horários, menu/preços e texto do espaço (hoje copiados/adaptados do D8;
+      o build avisa)
+- [ ] Terapeutas de cada unidade (nomes e fotos discretas) e a escala quinzenal
+- [ ] Fotos: fachada/ambiente de cada unidade e terapeutas (robe, silhueta, sem rosto)
+- [ ] Arquivo do logo (hoje o logo é texto na fonte da marca)
+- [ ] Domínio: `kamaspadublin.com` (PDF) ou `kamaspa.ie` (conversa da cliente no ChatGPT)
+- [ ] Cookies de anúncio: a cliente falou em evitar; o briefing pede conversões do Google Ads.
+      Hoje só carregam com consentimento.
+- [ ] Nome jurídico e e-mail para a política de privacidade
+- [ ] ID do GTM e propriedade GA4
+
+### Como trocar as fotos
+
+Coloque os arquivos em `public/images/...` (WebP, ~1600px no maior lado) e preencha `photo` em
+`locations.ts`, por exemplo `photo: '/images/d8/facade.webp'`. O placeholder some sozinho.
+
+## Comandos
+
+| Comando | Ação |
+| --- | --- |
+| `npm install` | instala dependências |
+| `npm run dev` | servidor local em `localhost:4321` |
+| `npm run build` | gera o site em `dist/` (e roda a validação das unidades) |
+| `npm run preview` | serve o build localmente |
+
+## Deploy
+
+Importar o repositório na Vercel (framework: Astro, sem configuração extra). `vercel.json` já
+define URLs limpas sem barra no final, os redirects e headers básicos.
