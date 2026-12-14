@@ -1,0 +1,25 @@
+---
+/**
+ * Self-hosted brand fonts, Latin subset only (it covers English, Irish fadas and €).
+ * Declared here instead of importing Fontsource's CSS, which carries every subset,
+ * so the two fonts above the fold can be preloaded with the same hashed URL.
+ */
+import cormorant400 from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-normal.woff2?url';
+import cormorant400Italic from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-italic.woff2?url';
+import cormorant500 from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2?url';
+import montserrat from '@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2?url';
+
+const latin =
+  'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+
+const css = `
+@font-face{font-family:'Montserrat Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(${montserrat}) format('woff2-variations');unicode-range:${latin}}
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-display:swap;font-weight:400;src:url(${cormorant400}) format('woff2');unicode-range:${latin}}
+@font-face{font-family:'Cormorant Garamond';font-style:italic;font-display:swap;font-weight:400;src:url(${cormorant400Italic}) format('woff2');unicode-range:${latin}}
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-display:swap;font-weight:500;src:url(${cormorant500}) format('woff2');unicode-range:${latin}}
+`;
+---
+
+<link rel="preload" href={montserrat} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={cormorant400} as="font" type="font/woff2" crossorigin />
+<style is:inline set:html={css}></style>

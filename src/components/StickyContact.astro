@@ -1,13 +1,16 @@
 ---
 /**
  * Always-visible contact for the current spa.
- * Mobile: bottom bar with Book / WhatsApp / Call.
- * Desktop: round WhatsApp button, original green with the white icon, bottom right
- * ("Chat with us"), as the client approved.
+ *
+ * With live chat (client's request), the chat takes the main place:
+ *   Mobile:  bottom bar with Book / Chat / WhatsApp icon / Call icon.
+ *   Desktop: floating "Chat with us" button; WhatsApp moves to the header.
+ * While a spa has no chat connected, WhatsApp keeps both places, as first approved.
  */
 import type { Location } from '../data/locations';
-import { telHref, trackingEvent, whatsappHref } from '../lib/contact';
+import { chatMode, telHref, trackingEvent, whatsappHref } from '../lib/contact';
 import Icon from './Icon.astro';
+import LiveChat from './LiveChat.astro';
 
 interface Props {
   location: Location;
@@ -16,33 +19,59 @@ interface Props {
 const { location } = Astro.props;
 const wa = whatsappHref(location);
 const waEvent = trackingEvent('whatsapp', location);
+const chatEvent = trackingEvent('chat', location);
+const hasChat = chatMode(location) !== 'off';
+const badge =
+  'absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-terracotta-700 text-[0.7rem] font-semibold tracking-normal text-ivory-50';
 ---
 
 <!-- Mobile: bottom bar -->
 <div
-  class="on-dark fixed inset-x-0 bottom-0 z-40 border-t border-gold-400/20 bg-navy-950/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
+  class="on-dark fixed inset-x-0 bottom-0 z-40 border-t border-gold-400/20 bg-navy-950 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
 >
-  <p class="mb-2 text-center text-[0.6rem] font-medium tracking-[0.25em] text-mist uppercase">
+  <p class="mb-2 text-center text-[0.7rem] font-medium tracking-[0.18em] text-mist uppercase">
     {location.area} · {location.district}
   </p>
-  <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
+  <div
+    class:list={[
+      'grid gap-2',
+      hasChat ? 'grid-cols-[1fr_1fr_3rem_3rem] max-[359px]:gap-1.5' : 'grid-cols-[1fr_1fr_auto]',
+    ]}
+  >
     <a href="#book" class="btn btn-gold min-h-12 px-2 tracking-[0.12em]">Book</a>
+    {
+      hasChat && (
+        <button
+          type="button"
+          class="btn btn-chat relative min-h-12 px-2 tracking-[0.12em]"
+          aria-label={`Chat with ${location.name}`}
+          data-chat-open
+          data-track={chatEvent}
+          data-location={location.id}
+          data-placement="sticky_mobile"
+        >
+          <Icon name="chat" class="size-5" />
+          Chat
+          <span class={badge} data-chat-badge hidden />
+        </button>
+      )
+    }
     <a
       href={wa}
       target="_blank"
       rel="noopener"
-      class="btn btn-whatsapp min-h-12 px-2 tracking-[0.12em]"
+      class:list={['btn btn-whatsapp min-h-12 tracking-[0.12em]', hasChat ? 'px-0' : 'px-2']}
       aria-label={`WhatsApp ${location.name}`}
       data-track={waEvent}
       data-location={location.id}
       data-placement="sticky_mobile"
     >
       <Icon name="whatsapp" class="size-5" />
-      WhatsApp
+      {!hasChat && 'WhatsApp'}
     </a>
     <a
       href={telHref(location)}
-      class="btn btn-line min-h-12 px-4 text-ivory-100"
+      class:list={['btn btn-line min-h-12 text-ivory-100', hasChat ? 'px-0' : 'px-4']}
       aria-label={`Call ${location.name} on ${location.phone.display}`}
       data-track={trackingEvent('call', location)}
       data-location={location.id}
@@ -53,25 +82,45 @@ const waEvent = trackingEvent('whatsapp', location);
   </div>
 </div>
 
-<!-- Desktop: floating round WhatsApp -->
-<a
-  href={wa}
-  target="_blank"
-  rel="noopener"
-  class="group fixed right-6 bottom-6 z-40 hidden items-center gap-3 md:flex"
-  aria-label={`Chat with ${location.name} on WhatsApp`}
-  data-track={waEvent}
-  data-location={location.id}
-  data-placement="floating_desktop"
->
-  <span
-    class="bg-navy-900 px-3 py-1.5 text-[0.65rem] font-semibold tracking-[0.18em] text-ivory-100 uppercase shadow-lg"
-  >
-    Chat with us
-  </span>
-  <span
-    class="flex size-14 items-center justify-center rounded-full bg-whatsapp text-white shadow-xl shadow-black/30 transition-transform group-hover:scale-105"
-  >
-    <Icon name="whatsapp" class="size-7" />
-  </span>
-</a>
+<!-- Desktop: floating round button -->
+{
+  hasChat ? (
+    <button
+      type="button"
+      class="chat-launcher group fixed right-6 bottom-6 z-40 hidden cursor-pointer items-center gap-3 md:flex"
+      aria-label={`Chat with ${location.name}`}
+      data-chat-open
+      data-track={chatEvent}
+      data-location={location.id}
+      data-placement="floating_desktop"
+    >
+      <span class="hidden bg-navy-900 px-3 py-1.5 text-[0.7rem] font-semibold tracking-[0.16em] text-ivory-100 uppercase shadow-lg lg:block">
+        Chat with us
+      </span>
+      <span class="relative flex size-14 items-center justify-center rounded-full bg-gold-400 text-navy-900 shadow-xl shadow-black/30 transition-transform group-hover:scale-105">
+        <Icon name="chat" class="size-7" />
+        <span class={badge} data-chat-badge hidden />
+      </span>
+    </button>
+  ) : (
+    <a
+      href={wa}
+      target="_blank"
+      rel="noopener"
+      class="group fixed right-6 bottom-6 z-40 hidden items-center gap-3 md:flex"
+      aria-label={`Chat with ${location.name} on WhatsApp`}
+      data-track={waEvent}
+      data-location={location.id}
+      data-placement="floating_desktop"
+    >
+      <span class="hidden bg-navy-900 px-3 py-1.5 text-[0.7rem] font-semibold tracking-[0.16em] text-ivory-100 uppercase shadow-lg lg:block">
+        Chat with us
+      </span>
+      <span class="flex size-14 items-center justify-center rounded-full bg-whatsapp text-white shadow-xl shadow-black/30 transition-transform group-hover:scale-105">
+        <Icon name="whatsapp" class="size-7" />
+      </span>
+    </a>
+  )
+}
+
+{hasChat && <LiveChat location={location} />}

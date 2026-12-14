@@ -11,10 +11,20 @@ export const whatsappHref = (location: Location, message = location.whatsapp.mes
   `https://wa.me/${digitsOnly(location.whatsapp.e164)}?text=${encodeURIComponent(message)}`;
 
 /**
- * GA4 / GTM event names agreed in the brief:
- * whatsapp_click_d8, whatsapp_click_d2, call_click_d8, call_click_d2.
+ * live    = this spa's Crisp workspace is connected
+ * preview = local development without an ID: shows the buttons, the chat itself is simulated
+ * off     = published site without an ID: no chat button, WhatsApp keeps its place
  */
-export const trackingEvent = (kind: 'whatsapp' | 'call', location: Location): string =>
+export const chatMode = (location: Location): 'live' | 'preview' | 'off' => {
+  if (!isPlaceholder(location.chat.websiteId)) return 'live';
+  return import.meta.env.DEV ? 'preview' : 'off';
+};
+
+/**
+ * GA4 / GTM event names agreed in the brief:
+ * whatsapp_click_d8, whatsapp_click_d2, call_click_d8, call_click_d2. Same pattern: chat_click_d8, chat_click_d2.
+ */
+export const trackingEvent = (kind: 'whatsapp' | 'call' | 'chat', location: Location): string =>
   `${kind}_click_${location.id}`;
 
 export const mapsSearchHref = (location: Location): string =>

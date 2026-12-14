@@ -5,6 +5,9 @@
  *   /dublin-8-portobello       (Google Business Profile of Dublin 8 links here)
  *   /dublin-2-stephens-green   (Google Business Profile of Dublin 2 links here)
  */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
 import BookingForm from '../components/BookingForm.astro';
 import ContactActions from '../components/ContactActions.astro';
 import Faq from '../components/Faq.astro';
@@ -38,6 +41,10 @@ const { location } = Astro.props;
 const other = allLocations.find((item) => item.id !== location.id)!;
 const pageUrl = new URL(`/${location.slug}`, Astro.site).href;
 
+// Link preview card for this spa (public/og/<slug>.jpg), or the brand card if missing.
+const spaCard = `/og/${location.slug}.jpg`;
+const previewImage = existsSync(join(process.cwd(), 'public', spaCard)) ? spaCard : undefined;
+
 // Structured data: street only, never the house number (client's privacy rule).
 const jsonLd = isPlaceholder(location.phone.e164)
   ? null
@@ -67,7 +74,8 @@ const jsonLd = isPlaceholder(location.phone.e164)
 <BaseLayout
   title={`${location.name} | Boutique Massage Spa in ${location.district}, Dublin`}
   description={`${location.tagline} The Art of Touch. Book directly with our ${location.area} reception.`}
-  bodyClass="pb-28 md:pb-0"
+  bodyClass="bg-navy-950 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0"
+  image={previewImage}
 >
   {jsonLd && <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 
@@ -76,7 +84,7 @@ const jsonLd = isPlaceholder(location.phone.e164)
   <main>
     <!-- Hero -->
     <section class="on-dark bg-navy-900 text-ivory-100">
-      <div class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-20 md:grid-cols-[7fr_5fr] md:gap-14 md:px-8 md:pt-20 md:pb-28">
+      <div class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-16 md:grid-cols-[7fr_5fr] md:gap-14 md:px-8 md:pt-20 md:pb-28">
         <div>
           <p class="eyebrow">{location.area} · {location.district}</p>
           <h1 class="mt-5 text-6xl md:text-8xl">{site.tagline}</h1>
@@ -100,7 +108,7 @@ const jsonLd = isPlaceholder(location.phone.e164)
 
     <!-- The KAMA philosophy -->
     <section class="bg-ivory-100">
-      <div class="mx-auto max-w-3xl px-5 py-24 text-center md:px-8">
+      <div class="mx-auto max-w-3xl px-5 py-16 text-center md:px-8 md:py-24">
         <p class="eyebrow">The KAMA Philosophy</p>
         <h2 class="mt-4 text-5xl text-navy-900 md:text-6xl">Beyond the Ordinary.</h2>
         <span class="rule mx-auto mt-8"></span>
@@ -127,7 +135,7 @@ const jsonLd = isPlaceholder(location.phone.e164)
     <VisitInfo location={location} />
 
     <!-- Other spa: link to its page, never its number -->
-    <section class="bg-ivory-50 pb-24">
+    <section class="bg-ivory-50 pb-16 md:pb-24">
       <div class="mx-auto max-w-6xl px-5 md:px-8">
         <a
           href={`/${other.slug}`}
@@ -141,7 +149,7 @@ const jsonLd = isPlaceholder(location.phone.e164)
             <span class="mt-2 block font-display text-3xl text-navy-900">{other.area} · {other.district}</span>
             <span class="mt-1 block text-sm text-cocoa-700">It has its own team and its own booking line.</span>
           </span>
-          <span class="text-[0.68rem] font-semibold tracking-[0.2em] text-terracotta-700 uppercase group-hover:underline">
+          <span class="text-xs font-semibold tracking-[0.16em] text-terracotta-700 uppercase group-hover:underline">
             Visit {other.shortName} →
           </span>
         </a>

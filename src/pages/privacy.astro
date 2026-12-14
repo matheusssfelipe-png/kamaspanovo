@@ -5,7 +5,12 @@
  */
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import { allLocations } from '../data/locations';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { chatMode } from '../lib/contact';
+
+// The chat is only described once a spa has it connected, so this page is always true.
+const hasChat = allLocations.some((location) => chatMode(location) !== 'off');
 ---
 
 <BaseLayout title="Privacy Policy | KAMA Spa Dublin" description="How KAMA Spa protects your privacy.">
@@ -29,7 +34,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <h2>What we do not collect</h2>
           <ul class="list-disc space-y-2 pl-5">
             <li>No account or registration.</li>
-            <li>No email address.</li>
+            <li>No email address{hasChat && ', unless you choose to leave one in the chat'}.</li>
             <li>No payment details: payment is made at the spa.</li>
             <li>No medical information.</li>
           </ul>
@@ -44,6 +49,21 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </p>
         </section>
 
+        {
+          hasChat && (
+            <section>
+              <h2>Live chat</h2>
+              <p>
+                The chat is provided by Crisp (Crisp IM SARL, France), which stores its data in the
+                European Union. It only loads when you open it. Crisp then keeps your messages, your
+                IP address and a cookie that lets you continue the same conversation for up to six
+                months. Only the reception of the spa you are viewing reads your messages. Please do
+                not share medical or payment details in the chat.
+              </p>
+            </section>
+          )
+        }
+
         <section>
           <h2>What this website stores</h2>
           <ul class="list-disc space-y-2 pl-5">
@@ -51,6 +71,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               Your age confirmation and your cookie choice, saved in your own browser so we do not ask
               again.
             </li>
+            {
+              hasChat && (
+                <li>
+                  If you write in the chat: the time of your last message, saved in your own browser so we
+                  can show you our reply.
+                </li>
+              )
+            }
             <li>
               Only if you accept cookies: Google Analytics and Google Ads measure visits and which ads
               bring people to us.

@@ -10,7 +10,7 @@ Dublin:
 
 Stack: Astro (site estático) + Tailwind CSS 4, hospedado na Vercel. Conteúdo em inglês (en-IE).
 Sem framework de cliente: o JavaScript do site é só o aviso de idade, o banner de cookies, o
-tracking de cliques e o formulário de agendamento.
+tracking de cliques, o formulário de agendamento e o botão do chat.
 
 ## Regra de ouro: nunca misturar os números
 
@@ -28,6 +28,7 @@ Não existe central de agendamento. Cada unidade tem o próprio telefone e o pr�
   ([src/lib/validate.ts](src/lib/validate.ts)), mesmo escritos em formatos diferentes.
 - Toda mensagem de WhatsApp cita a unidade ("Hello KAMA Spa Portobello (Dublin 8), …"), para a
   recepção saber na hora onde o cliente quer agendar.
+- O chat segue a mesma regra: uma caixa de entrada por unidade (ver "Chat ao vivo").
 
 ## Fluxo
 
@@ -64,6 +65,31 @@ A escala de terapeutas por dia fica em `schedule` de cada unidade em `locations.
 por isso o passo "terapeuta" não aparece). O build falha se a escala citar uma terapeuta que não
 está na lista da unidade.
 
+### Chat ao vivo (Crisp)
+
+Cada página de unidade tem um chat com a recepção **daquela** unidade. A equipe responde pelo app do
+Crisp (iPhone, Android) ou pelo navegador. É um workspace do Crisp por unidade; o build falha se as
+duas usarem o mesmo Website ID ou se o ID estiver malformado.
+
+Para ligar:
+
+1. Criar um workspace no Crisp para cada unidade.
+2. Copiar o Website ID de cada um para `chat.websiteId` em
+   [src/data/locations.ts](src/data/locations.ts). Não é senha: ele fica visível no site.
+3. Instalar o app do Crisp em quem vai responder, com as notificações ligadas.
+4. Publicar e mandar uma mensagem de teste em cada unidade, conferindo em qual conta ela chega.
+
+| Situação | O que aparece |
+| --- | --- |
+| Com o Website ID | Chat é o botão principal (barra do celular e botão flutuante). O WhatsApp vira ícone na barra e no topo, e continua no hero, no formulário e em "Visit" |
+| Sem o ID, no `npm run dev` | Botões em modo de demonstração, sem conectar |
+| Sem o ID, no site publicado | Sem chat; o WhatsApp volta para o botão flutuante e a barra |
+
+Nada do Crisp carrega antes do clique em "Chat", para não pesar na página nem gravar cookies. A
+exceção é quem já mandou mensagem nos últimos 7 dias: o chat carrega em silêncio para a resposta
+aparecer como aviso no botão. Se o chat for bloqueado ou não responder em 12 s, o site oferece o
+WhatsApp da mesma unidade.
+
 ## Identidade visual
 
 Definida pela cliente: Midnight Navy `#142536`, Terracotta `#B7795D`, Antique Gold `#C5A66E`,
@@ -71,6 +97,37 @@ Warm Ivory `#F1E9DC`, Dark Cocoa `#342B25`. Títulos em Cormorant Garamond, text
 (ambas auto-hospedadas via Fontsource, sem Google Fonts). Tokens em
 [src/styles/global.css](src/styles/global.css). O verde do WhatsApp é a única cor fora da paleta,
 de propósito, porque é reconhecido na hora.
+
+As fontes são declaradas em [src/components/Fonts.astro](src/components/Fonts.astro): só o
+subconjunto latino (cobre inglês, as vogais acentuadas do irlandês e o €), com as duas fontes da
+primeira tela pré-carregadas.
+
+### Prévia de link (WhatsApp, Instagram, Facebook)
+
+Cada página tem um cartão 1200×630 em `public/og/`: `kama.jpg` (hub e páginas gerais) e um por
+unidade (`<slug>.jpg`). Os cartões não têm número de telefone. O modelo é
+[scripts/og-card.html](scripts/og-card.html) (instruções no próprio arquivo); refaça os cartões
+quando chegar o logo. Mantenha cada JPEG abaixo de ~300 KB, senão o WhatsApp não mostra a imagem.
+
+## Desempenho
+
+Lighthouse (celular e desktop): 100 em desempenho, acessibilidade, boas práticas e SEO. Para manter:
+
+- Seções abaixo da dobra levam a classe `defer-render`: o navegador só as desenha quando chegam
+  perto da tela. No primeiro clique num link interno (ou ao abrir com `#secao` no endereço), o
+  site renderiza tudo antes de rolar, para o link parar no lugar certo.
+- A nota oscila com o computador ocupado: compare versões em rodadas alternadas, não numa só.
+- Sem `backdrop-blur` nem outros filtros em elementos fixos: pesam muito no celular.
+- Fotos em WebP, ~1600 px no maior lado; a foto do topo usa `eager`, as demais carregam sob demanda.
+
+### Celular
+
+Conferido em 320, 360, 390 e 430 px (e 768, 1024 e 1440), sem nada vazando para o lado. Para manter:
+
+- Títulos longos precisam poder quebrar linha (sem `shrink-0` ou `whitespace-nowrap` no celular).
+- Links e botões com pelo menos 44 px de altura para o toque (`min-h-11`).
+- Campos de formulário com fonte de 16 px ou mais: abaixo disso o iPhone dá zoom sozinho.
+- Números alinhados (`lining-nums`, global): no estilo padrão da Cormorant, "11" parece "II".
 
 ## Estrutura
 
@@ -102,12 +159,14 @@ Eventos enviados ao `dataLayer`:
 | --- | --- |
 | `whatsapp_click_d8` / `whatsapp_click_d2` | clique em qualquer WhatsApp da unidade, inclusive o envio do formulário |
 | `call_click_d8` / `call_click_d2` | clique em ligar |
+| `chat_click_d8` / `chat_click_d2` | abriu o chat |
+| `chat_message_d8` / `chat_message_d2` | mandou a primeira mensagem no chat naquela visita (nunca o texto) |
 | `select_location` | clique num cartão de unidade (parâmetro `location_id`) |
 | `age_confirmed` | confirmou +18 |
 
-Todos levam `location_id` e `placement` (`hero`, `booking_form`, `sticky_mobile`,
-`floating_desktop`, `visit_section`, `other_spa`), para saber qual botão converte. No GTM: um
-trigger "Custom Event" por evento → tag de evento GA4 e tag de conversão do Google Ads.
+Todos levam `location_id` e `placement` (`hero`, `header`, `booking_form`, `sticky_mobile`,
+`floating_desktop`, `visit_section`, `visit_number`, `chat_fallback`, `live_chat`, `other_spa`), para
+saber qual botão converte. No GTM: um trigger "Custom Event" por evento → tag de evento GA4 e tag de conversão do Google Ads.
 
 Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa aceitar o banner.
 
@@ -123,6 +182,7 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
       Hoje só carregam com consentimento.
 - [ ] Nome jurídico e e-mail para a política de privacidade
 - [ ] ID do GTM e propriedade GA4
+- [ ] Website ID do Crisp de cada unidade, para ligar o chat
 
 ### Como trocar as fotos
 

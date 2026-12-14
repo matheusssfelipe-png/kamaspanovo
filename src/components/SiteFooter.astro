@@ -12,19 +12,19 @@ interface Props {
 
 const { location } = Astro.props;
 const year = new Date().getFullYear();
-const linkClass = 'text-ivory-200 transition-colors hover:text-gold-300';
+const linkClass = 'inline-flex min-h-11 items-center text-ivory-200 transition-colors hover:text-gold-300 md:min-h-9';
 ---
 
-<footer class="on-dark mt-auto bg-navy-950 text-sm text-ivory-200">
-  <div class="mx-auto grid max-w-6xl gap-12 px-5 py-16 md:grid-cols-3 md:px-8">
+<footer class="on-dark defer-render mt-auto bg-navy-950 text-sm text-ivory-200">
+  <div class="mx-auto grid max-w-6xl gap-9 px-5 py-14 md:grid-cols-3 md:gap-12 md:py-16 md:px-8">
     <div>
       <Logo size="md" descriptor />
       <p class="mt-6 font-display text-xl text-ivory-100 italic">The Art of Touch.</p>
     </div>
 
     <nav aria-label="Our spas">
-      <p class="eyebrow mb-5">Our spas</p>
-      <ul class="space-y-3">
+      <p class="eyebrow mb-2">Our spas</p>
+      <ul>
         {
           allLocations.map((item) => (
             <li>
@@ -42,8 +42,8 @@ const linkClass = 'text-ivory-200 transition-colors hover:text-gold-300';
     </nav>
 
     <nav aria-label="Information">
-      <p class="eyebrow mb-5">Information</p>
-      <ul class="space-y-3">
+      <p class="eyebrow mb-2">Information</p>
+      <ul>
         <li><a href="/booking-policy" class={linkClass}>Booking Policy</a></li>
         <li><a href="/privacy" class={linkClass}>Privacy Policy</a></li>
         <li><a href="/" class={linkClass}>Choose a spa</a></li>

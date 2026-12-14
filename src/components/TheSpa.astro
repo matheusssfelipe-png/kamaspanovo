@@ -10,8 +10,8 @@ interface Props {
 const { location } = Astro.props;
 ---
 
-<section id="the-spa" class="bg-ivory-100" aria-labelledby="spa-title">
-  <div class="mx-auto grid max-w-6xl gap-12 px-5 py-24 md:grid-cols-[5fr_7fr] md:items-center md:px-8">
+<section id="the-spa" class="defer-render bg-ivory-100" aria-labelledby="spa-title">
+  <div class="mx-auto grid max-w-6xl gap-12 px-5 py-16 md:grid-cols-[5fr_7fr] md:items-center md:px-8 md:py-24">
     <div>
       <p class="eyebrow">The Spa</p>
       <h2 id="spa-title" class="mt-4 text-5xl text-navy-900">{location.copy.spaTitle}</h2>

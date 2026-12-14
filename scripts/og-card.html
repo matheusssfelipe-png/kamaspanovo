@@ -1,0 +1,57 @@
+<!doctype html>
+<!--
+  Link preview cards (public/og/*.jpg, 1200x630). Open with a query to set the spa line:
+    og-card.html                                   -> kama.jpg (brand card)
+    og-card.html?place=Portobello%20·%20Dublin%208  -> dublin-8-portobello.jpg
+  Capture with any Chromium browser, e.g.:
+    msedge --headless=new --window-size=1200,630 --force-device-scale-factor=1
+           --virtual-time-budget=4000 --allow-file-access-from-files
+           --screenshot=card.png "file:///<repo>/scripts/og-card.html?place=..."
+  Then save as JPEG (keep each file under ~300 KB, WhatsApp's limit). No phone numbers.
+--><html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Cormorant Garamond'; font-weight: 400; src: url('../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-normal.woff2'); }
+  @font-face { font-family: 'Cormorant Garamond'; font-weight: 400; font-style: italic; src: url('../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-italic.woff2'); }
+  @font-face { font-family: 'Cormorant Garamond'; font-weight: 500; src: url('../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2'); }
+  @font-face { font-family: 'Montserrat'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2'); }
+  html, body { margin: 0; }
+  body {
+    width: 1200px; height: 630px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 38%, #1b3046 0%, #142536 55%, #0d1a28 100%);
+    color: #f1e9dc; font-family: 'Montserrat', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-font-smoothing: antialiased;
+  }
+  .frame { position: absolute; inset: 28px; border: 1px solid rgba(197,166,110,.45); }
+  .frame::after { content: ''; position: absolute; inset: 8px; border: 1px solid rgba(197,166,110,.18); }
+  .card { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .wordmark { font-family: 'Cormorant Garamond'; font-weight: 500; font-size: 92px; letter-spacing: .45em; margin-right: -.45em; color: #c5a66e; line-height: 1; }
+  .descriptor { margin-top: 20px; font-size: 17px; font-weight: 600; letter-spacing: .5em; margin-right: -.5em; color: #e6dac6; }
+  .rule { width: 72px; height: 1px; background: #c5a66e; margin: 40px 0 34px; }
+  .tagline { font-family: 'Cormorant Garamond'; font-size: 64px; line-height: 1.05; color: #f1e9dc; }
+  .place { margin-top: 30px; font-size: 18px; font-weight: 500; letter-spacing: .38em; margin-right: -.38em; color: #c5a66e; text-transform: uppercase; }
+  .sub { margin-top: 30px; font-family: 'Cormorant Garamond'; font-style: italic; font-size: 32px; color: #dcc494; }
+</style>
+</head>
+<body>
+  <div class="frame"></div>
+  <div class="card">
+    <div class="wordmark">KAMA</div>
+    <div class="descriptor">BOUTIQUE MASSAGE SPA</div>
+    <span class="rule"></span>
+    <div class="tagline">The Art of Touch.</div>
+    <div id="place" class="place"></div>
+    <div id="sub" class="sub"></div>
+  </div>
+  <script>
+    var q = new URLSearchParams(location.search);
+    var place = q.get('place');
+    document.getElementById('place').textContent = place || '';
+    document.getElementById('place').style.display = place ? '' : 'none';
+    document.getElementById('sub').textContent = place ? '' : 'Two private sanctuaries in Dublin';
+    document.getElementById('sub').style.display = place ? 'none' : '';
+  </script>
+</body>
+</html>

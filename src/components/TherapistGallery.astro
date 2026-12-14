@@ -14,8 +14,8 @@ interface Props {
 const { location } = Astro.props;
 ---
 
-<section id="therapists" class="on-dark bg-navy-900 text-ivory-100" aria-labelledby="therapists-title">
-  <div class="mx-auto max-w-6xl px-5 py-24 md:px-8">
+<section id="therapists" class="on-dark defer-render bg-navy-900 text-ivory-100" aria-labelledby="therapists-title">
+  <div class="mx-auto max-w-6xl px-5 py-16 md:px-8 md:py-24">
     <div class="mx-auto max-w-2xl text-center">
       <p class="eyebrow">Our Therapists</p>
       <h2 id="therapists-title" class="mt-4 text-5xl md:text-6xl">Exceptional Care. A Personal Touch.</h2>
@@ -40,7 +40,7 @@ const { location } = Astro.props;
               />
               <figcaption class="mt-4 text-center">
                 <p class="font-display text-2xl text-gold-300">{therapist.name}</p>
-                <p class="mt-1 text-[0.65rem] font-medium tracking-[0.22em] text-mist uppercase">
+                <p class="mt-1 text-[0.7rem] font-medium tracking-[0.1em] md:tracking-[0.2em] text-mist uppercase">
                   Massage Therapist
                 </p>
               </figcaption>
@@ -50,7 +50,7 @@ const { location } = Astro.props;
       }
     </ul>
 
-    <p class="mt-14 text-center text-[0.65rem] font-medium tracking-[0.35em] text-gold-400 uppercase">
+    <p class="mt-14 text-center text-xs font-medium tracking-[0.2em] text-gold-400 md:tracking-[0.35em] uppercase">
       Discretion · Comfort · Professionalism
     </p>
   </div>

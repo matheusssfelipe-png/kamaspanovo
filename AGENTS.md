@@ -4,6 +4,9 @@
   `src/data/locations.ts`, and each number may appear only on its own spa's page. Never put a
   number on the location picker, the footer or the "other spa" link. `src/lib/validate.ts` fails
   the build if both spas share a number: do not weaken it.
+- Live chat follows the same separation: one Crisp workspace (`chat.websiteId`) per spa, enforced in
+  `src/lib/validate.ts`. Crisp loads only when the visitor opens the chat (or wrote in the last
+  7 days); never load it on page view. If it fails, offer that same spa's WhatsApp.
 - Spa page URLs (`/dublin-8-portobello`, `/dublin-2-stephens-green`) are linked from each Google
   Business Profile. Do not rename them.
 - Site copy is English (en-IE, British spelling). Keep the tone discreet and premium: no explicit
@@ -15,6 +18,8 @@
 - Privacy: show the street name only, never a house number or Eircode (the full address is given
   after confirmation). The booking form stores nothing; it only opens the spa's own WhatsApp.
 - Keep the site static and light (Google Ads landing pages): no client framework unless needed.
+  New below-the-fold sections get the `defer-render` class; no `backdrop-blur` or filters on fixed
+  elements. Link preview cards (`public/og/`) never show a phone number.
 
 ## Development
 

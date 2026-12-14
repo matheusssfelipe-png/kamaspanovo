@@ -42,6 +42,11 @@ export interface Location {
   landmark: string;
   phone: { display: string; e164: string };
   whatsapp: { e164: string; message: string };
+  /**
+   * Live chat: the Website ID of THIS spa's own Crisp workspace (Crisp > Settings >
+   * Workspace Settings > Setup & Integrations). Never reuse the other spa's ID.
+   */
+  chat: { websiteId: string };
   address: {
     /** Street only, no house number (client's privacy rule). */
     street: string;
@@ -100,6 +105,7 @@ export const locations: Record<LocationId, Location> = {
       e164: '+353899763979',
       message: "Hello KAMA Spa Portobello (Dublin 8), I'd like to book an appointment.",
     },
+    chat: { websiteId: TODO },
     address: { street: 'Clanbrassil Street Upper', area: 'Portobello', postalCode: 'Dublin 8' },
     mapQuery: 'Clanbrassil Street Upper, Dublin 8, Ireland',
     hours: standardHours,
@@ -132,6 +138,7 @@ export const locations: Record<LocationId, Location> = {
       e164: '+353838855339',
       message: "Hello KAMA Spa St. Stephen's Green (Dublin 2), I'd like to book an appointment.",
     },
+    chat: { websiteId: TODO },
     address: { street: TODO, area: "St. Stephen's Green", postalCode: 'Dublin 2' },
     mapQuery: "St Stephen's Green, Dublin 2, Ireland",
     hours: standardHours,

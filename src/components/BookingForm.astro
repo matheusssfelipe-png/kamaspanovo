@@ -29,8 +29,8 @@ const data = {
 };
 ---
 
-<section id="book" class="on-dark bg-navy-900 text-ivory-100" aria-labelledby="book-title">
-  <div class="mx-auto grid max-w-6xl gap-14 px-5 py-24 md:grid-cols-[5fr_7fr] md:px-8">
+<section id="book" class="on-dark defer-render bg-navy-900 text-ivory-100" aria-labelledby="book-title">
+  <div class="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-[5fr_7fr] md:gap-14 md:px-8 md:py-24">
     <div>
       <p class="eyebrow">Book Your Experience</p>
       <h2 id="book-title" class="mt-4 text-5xl md:text-6xl">Your Moment Awaits.</h2>
@@ -82,7 +82,7 @@ const data = {
               <label class="cursor-pointer">
                 <input type="radio" name="duration" value={minutes} class="peer sr-only" />
                 <span class="flex items-baseline justify-between border border-ivory-100/25 bg-navy-800 px-4 py-3 transition-colors peer-checked:border-gold-400 peer-checked:bg-navy-700 peer-focus-visible:outline-2 peer-focus-visible:outline-gold-400">
-                  <span class="text-sm">{minutes} minutes</span>
+                  <span class="text-sm">{minutes} min</span>
                   <span class="font-display text-xl text-gold-300" data-price-for={minutes}>—</span>
                 </span>
               </label>
@@ -121,7 +121,7 @@ const data = {
 
       <p class="text-sm text-terracotta-400" role="alert" data-error hidden></p>
 
-      <button type="submit" class="btn btn-whatsapp w-full">Send request via WhatsApp</button>
+      <button type="submit" class="btn btn-whatsapp w-full px-3 tracking-[0.12em] sm:tracking-[0.18em]">Send request via WhatsApp</button>
       <p class="text-center text-xs text-mist">
         All appointments are subject to confirmation by our reception team.
       </p>
@@ -148,9 +148,9 @@ const data = {
   }
   .booking-form legend {
     margin-bottom: 0.6rem;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--color-ivory-200);
   }
@@ -288,12 +288,12 @@ const data = {
       const t = selectedTreatment();
       const option = selectedOption();
       summary.textContent = t
-        ? `${t.name}${option ? ` · ${option.minutes} min` : ''}`
+        ? `${t.name}${option ? ` ·\u00a0${option.minutes}\u00a0min` : ''}`
         : 'Choose a treatment and duration';
       summaryPrice.textContent = option ? `€${option.price}` : '';
       summaryWhen.textContent = [
         date.selectedOptions[0]?.dataset.long ?? '',
-        time.value ? formatTime(Number(time.value)) : '',
+        time.value ? formatTime(Number(time.value)).replace(' ', '\u00a0') : '',
       ]
         .filter(Boolean)
         .join(' · ');

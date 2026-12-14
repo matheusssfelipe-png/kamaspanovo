@@ -3,7 +3,7 @@ import { isPlaceholder } from './contact';
 
 /**
  * Runs at build time (from getStaticPaths). Stops the build if the two spas share a
- * slug, phone or WhatsApp number, or if a rota names an unknown therapist. Warns
+ * slug, phone, WhatsApp number or chat inbox, or if a rota names an unknown therapist. Warns
  * about data that is still a placeholder or waiting for the client's confirmation.
  */
 export function validateLocations(locations: Location[]): void {
@@ -21,11 +21,24 @@ export function validateLocations(locations: Location[]): void {
     seen.set(key, owner);
   };
 
+  const chats = new Map<string, string>();
+
   for (const location of locations) {
     const owner = `${location.name} (${location.id})`;
     claim('slug', location.slug, owner);
     claim('number', location.phone.e164, owner);
     claim('number', location.whatsapp.e164, owner);
+
+    // Same golden rule as the numbers: a chat must reach its own spa's reception.
+    const chat = location.chat.websiteId.trim().toLowerCase();
+    if (!isPlaceholder(location.chat.websiteId)) {
+      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(chat)) {
+        errors.push(`${owner}: chat.websiteId "${location.chat.websiteId}" is not a Crisp Website ID.`);
+      }
+      const previous = chats.get(chat);
+      if (previous) errors.push(`Chat inbox "${chat}" is used by both ${previous} and ${owner}.`);
+      chats.set(chat, owner);
+    }
 
     const names = new Set(location.therapists.map((t) => t.name));
     for (const day of location.schedule) {
@@ -38,6 +51,7 @@ export function validateLocations(locations: Location[]): void {
       ['phone', location.phone.e164],
       ['whatsapp', location.whatsapp.e164],
       ['address.street', location.address.street],
+      ['live chat (Crisp Website ID)', location.chat.websiteId],
     ]
       .filter(([, value]) => isPlaceholder(value))
       .map(([key]) => key);

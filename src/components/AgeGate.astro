@@ -11,13 +11,13 @@ import Logo from './Logo.astro';
 ---
 
 <div
-  class="age-gate on-dark fixed inset-0 z-[100] items-center justify-center bg-navy-900 p-6 text-ivory-100"
+  class="age-gate on-dark fixed inset-0 z-[100] overflow-y-auto bg-navy-900 p-6 text-ivory-100"
   role="dialog"
   aria-modal="true"
   aria-labelledby="age-gate-title"
   aria-describedby="age-gate-desc"
 >
-  <div class="flex w-full max-w-md flex-col items-center text-center">
+  <div class="m-auto flex w-full max-w-md flex-col items-center text-center">
     <Logo size="lg" descriptor />
     <span class="rule my-10"></span>
     <h2 id="age-gate-title" class="text-4xl md:text-5xl">Are you 18 or over?</h2>
@@ -39,7 +39,11 @@ import Logo from './Logo.astro';
     var page = document.getElementById('page');
     var yes = document.querySelector('[data-age-yes]');
     if (page) page.setAttribute('inert', '');
-    if (yes) yes.focus();
+    if (!yes) return;
+    // Focus in the next frame: calling focus() during parsing forces a full layout.
+    requestAnimationFrame(function () {
+      yes.focus({ preventScroll: true });
+    });
 
     yes.addEventListener('click', function () {
       try {
