@@ -102,7 +102,14 @@ const jsonLd = isPlaceholder(location.phone.e164)
           </p>
         </div>
 
-        <Photo src={location.photo} alt={location.name} placeholder={`Photo: ${location.area}`} eager />
+        <Photo
+          src={location.photo?.src}
+          position={location.photo?.position}
+          alt={`Treatment room at ${location.name}`}
+          placeholder={`Photo: ${location.area}`}
+          sizes="(min-width: 1152px) 430px, (min-width: 768px) 40vw, 100vw"
+          priority
+        />
       </div>
     </section>
 

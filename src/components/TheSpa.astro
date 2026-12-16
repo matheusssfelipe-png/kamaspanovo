@@ -1,6 +1,11 @@
 ---
-/** The Spa: the space itself. Real photos of THIS location only (client's rule). */
-import type { Location } from '../data/locations';
+/**
+ * Our Space: the rooms of THIS spa (reception, treatment rooms, shower room).
+ * Real photos of this location only (client's rule), listed in `space` in
+ * src/data/locations.ts. The first photo is shown wide, the others in pairs; a photo
+ * left alone in the last row is shown wide too.
+ */
+import type { Location, SpacePhoto } from '../data/locations';
 import Photo from './Photo.astro';
 
 interface Props {
@@ -8,25 +13,52 @@ interface Props {
 }
 
 const { location } = Astro.props;
+
+const placeholders: SpacePhoto[] = ['Reception', 'Treatment room', 'Shower room'].map((caption) => ({
+  src: '',
+  caption,
+  alt: `${caption} at ${location.name}`,
+}));
+const photos = location.space.length ? location.space : placeholders;
+const lastAlone = photos.length > 1 && (photos.length - 1) % 2 === 1;
+
+const wide = 'aspect-[16/9]';
+const wideSizes = '(min-width: 1152px) 600px, (min-width: 768px) 55vw, 100vw';
+const pairSizes = '(min-width: 1152px) 296px, (min-width: 768px) 27vw, 50vw';
 ---
 
 <section id="the-spa" class="defer-render bg-ivory-100" aria-labelledby="spa-title">
   <div class="mx-auto grid max-w-6xl gap-12 px-5 py-16 md:grid-cols-[5fr_7fr] md:items-center md:px-8 md:py-24">
     <div>
-      <p class="eyebrow">The Spa</p>
+      <p class="eyebrow">Our Space</p>
       <h2 id="spa-title" class="mt-4 text-5xl text-navy-900">{location.copy.spaTitle}</h2>
       {location.copy.spaText.map((paragraph) => <p class="mt-5 leading-relaxed text-cocoa-700">{paragraph}</p>)}
     </div>
 
     <div class="grid grid-cols-2 gap-4">
-      <Photo
-        alt={`Reception at ${location.name}`}
-        placeholder="Photo: reception"
-        class="col-span-2 aspect-[16/9]"
-        tone="light"
-      />
-      <Photo alt={`Treatment suite at ${location.name}`} placeholder="Photo: treatment suite" class="aspect-square" tone="light" />
-      <Photo alt={`Details at ${location.name}`} placeholder="Photo: details" class="aspect-square" tone="light" />
+      {
+        photos.map((photo, i) => {
+          const isWide = i === 0 || (lastAlone && i === photos.length - 1);
+          return (
+            <figure class:list={['relative', isWide && 'col-span-2']}>
+              <Photo
+                src={photo.src || undefined}
+                position={photo.position}
+                alt={photo.alt}
+                placeholder={`Photo: ${photo.caption.toLowerCase()}`}
+                class={isWide ? wide : 'aspect-square'}
+                sizes={isWide ? wideSizes : pairSizes}
+                tone="light"
+              />
+              {photo.src && (
+                <figcaption class="absolute bottom-3 left-3 bg-navy-950/75 px-2.5 py-1 text-[0.7rem] font-medium tracking-[0.16em] text-ivory-100 uppercase">
+                  {photo.caption}
+                </figcaption>
+              )}
+            </figure>
+          );
+        })
+      }
     </div>
   </div>
 </section>

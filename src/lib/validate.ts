@@ -1,9 +1,11 @@
 import type { Location } from '../data/locations';
 import { isPlaceholder } from './contact';
+import { photoExists } from './photos';
 
 /**
  * Runs at build time (from getStaticPaths). Stops the build if the two spas share a
- * slug, phone, WhatsApp number or chat inbox, or if a rota names an unknown therapist. Warns
+ * slug, phone, WhatsApp number or chat inbox, if a rota names an unknown therapist or if a
+ * photo file is missing. Warns
  * about data that is still a placeholder or waiting for the client's confirmation.
  */
 export function validateLocations(locations: Location[]): void {
@@ -45,6 +47,15 @@ export function validateLocations(locations: Location[]): void {
       for (const name of day.therapists) {
         if (!names.has(name)) errors.push(`${owner}: rota for ${day.date} names unknown therapist "${name}".`);
       }
+    }
+
+    const photos = [
+      location.photo?.src,
+      ...location.space.map((photo) => photo.src),
+      ...location.therapists.map((therapist) => therapist.photo),
+    ].filter((src): src is string => Boolean(src));
+    for (const src of photos) {
+      if (!photoExists(src)) errors.push(`${owner}: photo "${src}" is not in src/assets/photos.`);
     }
 
     const placeholders = [

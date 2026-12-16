@@ -1,19 +1,33 @@
 ---
 /**
- * Shows a photo from /public when one is set, otherwise a labelled placeholder
- * so it is obvious which picture is still missing.
+ * Shows a photo from src/assets/photos when one is set, otherwise a labelled
+ * placeholder so it is obvious which picture is still missing.
+ *
+ * Astro makes WebP copies in several widths; `sizes` tells the browser how wide the
+ * frame is, so a phone downloads a small file. The frame (class) sets the shape and
+ * `position` chooses which part of the photo stays in view.
  */
+import { Image } from 'astro:assets';
+import { findPhoto } from '../lib/photos';
+
 interface Props {
+  /** Path under src/assets/photos, e.g. 'd8/reception.jpg'. */
   src?: string;
   alt: string;
   /** Label shown while the photo is missing. */
   placeholder: string;
   class?: string;
+  /** CSS object-position, e.g. '30% 50%'. */
+  position?: string;
+  /** Width of the frame on screen, as in the HTML sizes attribute. */
+  sizes?: string;
   /** Placeholder colours: dark for navy sections, light for ivory ones. */
   tone?: 'dark' | 'light';
   /** Draw a soft silhouette (therapist portraits). */
   silhouette?: boolean;
   eager?: boolean;
+  /** The page's main photo: loaded first. One per page at most. */
+  priority?: boolean;
 }
 
 const {
@@ -21,20 +35,31 @@ const {
   alt,
   placeholder,
   class: className = 'aspect-[4/5]',
+  position,
+  sizes = '100vw',
   tone = 'dark',
   silhouette = false,
   eager = false,
+  priority = false,
 } = Astro.props;
+
+const image = src ? findPhoto(src) : undefined;
+if (src && !image) throw new Error(`[kama] Photo not found: src/assets/photos/${src}`);
+
+const widths = image ? [400, 640, 960, 1280, 1600].filter((w) => w < image.width).concat(image.width) : [];
 ---
 
 {
-  src ? (
-    <img
-      src={src}
+  image ? (
+    <Image
+      src={image}
       alt={alt}
+      widths={widths}
+      sizes={sizes}
       class:list={['w-full object-cover', className]}
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
+      style={position ? `object-position: ${position}` : undefined}
+      loading={eager || priority ? 'eager' : 'lazy'}
+      priority={priority}
     />
   ) : (
     <div

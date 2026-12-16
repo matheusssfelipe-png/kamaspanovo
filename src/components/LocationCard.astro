@@ -19,10 +19,12 @@ const { location } = Astro.props;
   <div class="overflow-hidden">
     <div class="transition-transform duration-700 group-hover:scale-[1.03]">
       <Photo
-        src={location.photo}
+        src={location.photo?.src}
+        position={location.photo?.position}
         alt={`${location.name}, ${location.district}`}
         placeholder={`Photo: ${location.area}`}
         class="aspect-[16/10] md:aspect-[16/9]"
+        sizes="(min-width: 1152px) 540px, (min-width: 768px) 50vw, 100vw"
         eager
       />
     </div>

@@ -42,7 +42,7 @@ Não existe central de agendamento. Cada unidade tem o próprio telefone e o pr�
    - filosofia ("Beyond the Ordinary.");
    - menu de tratamentos com preços ([src/data/treatments.ts](src/data/treatments.ts));
    - terapeutas (silhuetas discretas, sem rosto);
-   - o espaço (texto da cliente + fotos);
+   - "Our Space": texto da cliente + fotos da recepção, das salas e do banheiro;
    - **formulário de agendamento** (ver abaixo);
    - FAQ / políticas ([src/data/policies.ts](src/data/policies.ts));
    - "Visit Our Spa": só o nome da rua, horários, contato e mapa (carrega só no clique);
@@ -118,7 +118,9 @@ Lighthouse (celular e desktop): 100 em desempenho, acessibilidade, boas prática
   site renderiza tudo antes de rolar, para o link parar no lugar certo.
 - A nota oscila com o computador ocupado: compare versões em rodadas alternadas, não numa só.
 - Sem `backdrop-blur` nem outros filtros em elementos fixos: pesam muito no celular.
-- Fotos em WebP, ~1600 px no maior lado; a foto do topo usa `eager`, as demais carregam sob demanda.
+- Fotos: o original fica em `src/assets/photos/` e o Astro gera WebP em vários tamanhos no build;
+  cada aparelho baixa só o tamanho de que precisa. A foto do topo carrega primeiro, as demais sob
+  demanda. Cada `<Photo>` informa em `sizes` a largura que ocupa na tela.
 
 ### Celular
 
@@ -137,9 +139,10 @@ src/
   data/treatments.ts      ← menu e preços
   data/policies.ts        ← FAQ / políticas aprovadas
   data/site.ts            ← nome, slogan, descrição padrão
+  assets/photos/d8, d2/   ← fotos de cada unidade (originais; o build gera as versões leves)
   lib/contact.ts          ← links de WhatsApp/tel/mapa e nomes dos eventos de tracking
   lib/hours.ts            ← formatação de horários
-  lib/validate.ts         ← trava de build contra números trocados
+  lib/validate.ts         ← trava de build contra números trocados e fotos inexistentes
   layouts/BaseLayout.astro
   components/             ← AgeGate, BookingForm, TreatmentMenu, TherapistGallery, VisitInfo, ...
   pages/index.astro       ← escolha da unidade
@@ -175,7 +178,7 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
 - [ ] **D2**: nome da rua, horários, menu/preços e texto do espaço (hoje copiados/adaptados do D8;
       o build avisa)
 - [ ] Terapeutas de cada unidade (nomes e fotos discretas) e a escala quinzenal
-- [ ] Fotos: fachada/ambiente de cada unidade e terapeutas (robe, silhueta, sem rosto)
+- [ ] Fotos: banheiro do D8 e terapeutas (robe, silhueta, sem rosto)
 - [ ] Arquivo do logo (hoje o logo é texto na fonte da marca)
 - [ ] Domínio: `kamaspadublin.com` (PDF) ou `kamaspa.ie` (conversa da cliente no ChatGPT)
 - [ ] Cookies de anúncio: a cliente falou em evitar; o briefing pede conversões do Google Ads.
@@ -186,8 +189,19 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
 
 ### Como trocar as fotos
 
-Coloque os arquivos em `public/images/...` (WebP, ~1600px no maior lado) e preencha `photo` em
-`locations.ts`, por exemplo `photo: '/images/d8/facade.webp'`. O placeholder some sozinho.
+Coloque o arquivo original (JPEG ou PNG, de 1200 a 2000 px no maior lado) em
+`src/assets/photos/<d8|d2>/` e aponte para ele em [src/data/locations.ts](src/data/locations.ts):
+
+- `photo`: topo da página (recortada em 4:5) e cartão da escolha de unidade (16:9);
+- `space`: galeria "Our Space", com `caption` (Reception, Treatment room, Shower room) e `alt`.
+  A primeira foto aparece larga e as outras em pares;
+- `therapists[].photo`: retrato 3:4, sem rosto.
+
+`position` escolhe a parte da foto que fica visível quando o quadro corta (ex.: `'30% 50%'`).
+O build falha se o arquivo não existir. Cada unidade só mostra fotos dela mesma (regra da cliente).
+
+As fotos atuais vieram da cliente, já melhoradas com IA. Na recepção do D8 foi cortada a borda
+direita, onde aparecia uma porta branca: na unidade as portas são da cor da parede.
 
 ## Comandos
 

@@ -16,8 +16,24 @@ export type LocationId = 'd8' | 'd2';
 export interface Therapist {
   /** Professional name only. */
   name: string;
-  /** Path under /public, 3:4 portrait, face not shown. Empty = placeholder. */
+  /** Path under src/assets/photos, 3:4 portrait, face not shown. Empty = placeholder. */
   photo?: string;
+}
+
+/**
+ * A photo in src/assets/photos, e.g. 'd8/reception.jpg'. Astro makes the light
+ * versions (WebP, several widths) at build time; the build fails if the file is missing.
+ */
+export interface PhotoRef {
+  src: string;
+  /** Which part stays in view when the frame crops the photo (CSS object-position). */
+  position?: string;
+}
+
+export interface SpacePhoto extends PhotoRef {
+  /** Short label on the photo: Reception, Treatment room, Shower room. */
+  caption: string;
+  alt: string;
 }
 
 export interface ScheduleDay {
@@ -72,8 +88,13 @@ export interface Location {
   /** Fortnightly rota (Monday to Sunday x 2). Empty = therapist step hidden in the booking form. */
   schedule: ScheduleDay[];
   menu: TreatmentCategory[];
-  /** Hero / picker photo, path under /public. Empty = placeholder. */
-  photo?: string;
+  /** Hero (4:5) and location picker (16:9) photo. Empty = placeholder. */
+  photo?: PhotoRef;
+  /**
+   * "Our Space" gallery, real rooms of THIS spa only (client's rule): the first one
+   * is shown wide, the others in pairs. Empty = placeholders.
+   */
+  space: SpacePhoto[];
   /** Data still to be confirmed by the client. Printed as a warning at build time. */
   pending: string[];
 }
@@ -122,7 +143,27 @@ export const locations: Record<LocationId, Location> = {
     therapists: placeholderTherapists(4),
     schedule: [],
     menu: treatmentMenu,
-    pending: ['therapist names and photos'],
+    photo: { src: 'd8/treatment-room.jpg', position: '35% 50%' },
+    space: [
+      {
+        src: 'd8/reception.jpg',
+        position: '50% 45%',
+        caption: 'Reception',
+        alt: 'Reception at KAMA Spa Portobello, with terracotta walls and a midnight-navy feature wall',
+      },
+      {
+        src: 'd8/treatment-room-2.jpg',
+        position: '50% 45%',
+        caption: 'Treatment room',
+        alt: 'Treatment room at KAMA Spa Portobello, with a lit arched mirror and trailing greenery',
+      },
+      {
+        src: 'd8/treatment-room-detail.jpg',
+        caption: 'Treatment room',
+        alt: 'Rolled towels, a diffuser and a candle in the treatment room at KAMA Spa Portobello',
+      },
+    ],
+    pending: ['therapist names and photos', 'shower room photo (Our Space)'],
   },
   d2: {
     id: 'd2',
@@ -155,6 +196,27 @@ export const locations: Record<LocationId, Location> = {
     therapists: placeholderTherapists(4),
     schedule: [],
     menu: treatmentMenu,
+    photo: { src: 'd2/treatment-room.jpg', position: '30% 50%' },
+    space: [
+      {
+        src: 'd2/reception.jpg',
+        position: '50% 55%',
+        caption: 'Reception',
+        alt: "Reception lounge at KAMA Spa St. Stephen's Green, with a velvet armchair and warm lighting",
+      },
+      {
+        src: 'd2/treatment-room.jpg',
+        position: '95% 50%',
+        caption: 'Treatment room',
+        alt: "Treatment room at KAMA Spa St. Stephen's Green, with a lit arched mirror and a velvet chaise",
+      },
+      {
+        src: 'd2/shower-room.jpg',
+        position: '35% 50%',
+        caption: 'Shower room',
+        alt: "Shower room at KAMA Spa St. Stephen's Green, with a walk-in shower and twin basins",
+      },
+    ],
     pending: [
       'opening hours (copied from Dublin 8)',
       'treatment menu and prices (copied from Dublin 8)',

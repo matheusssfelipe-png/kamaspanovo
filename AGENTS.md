@@ -15,6 +15,9 @@
 - Brand: use only the palette tokens in `src/styles/global.css` (Midnight Navy, Terracotta,
   Antique Gold, Warm Ivory, Dark Cocoa); WhatsApp green is the one deliberate exception. Titles in
   Cormorant Garamond, text in Montserrat, both self-hosted via Fontsource.
+- Photos: originals in `src/assets/photos/<spa>/`, named in `locations.ts`; always through
+  `Photo.astro` (Astro makes the sizes). A spa page shows only that spa's own rooms. AI-touched
+  photos are allowed only if layout and colours match the real room.
 - Privacy: show the street name only, never a house number or Eircode (the full address is given
   after confirmation). The booking form stores nothing; it only opens the spa's own WhatsApp.
 - Keep the site static and light (Google Ads landing pages): no client framework unless needed.
