@@ -51,6 +51,7 @@ export function validateLocations(locations: Location[]): void {
 
     const photos = [
       location.photo?.src,
+      location.pickerPhoto?.src,
       ...location.space.map((photo) => photo.src),
       ...location.therapists.map((therapist) => therapist.photo),
     ].filter((src): src is string => Boolean(src));

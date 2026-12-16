@@ -88,8 +88,10 @@ export interface Location {
   /** Fortnightly rota (Monday to Sunday x 2). Empty = therapist step hidden in the booking form. */
   schedule: ScheduleDay[];
   menu: TreatmentCategory[];
-  /** Hero (4:5) and location picker (16:9) photo. Empty = placeholder. */
+  /** Hero photo on this spa's page (4:5). Empty = placeholder. */
   photo?: PhotoRef;
+  /** Photo on the location picker card (16:9): the reception (client's choice). Empty = `photo`. */
+  pickerPhoto?: PhotoRef;
   /**
    * "Our Space" gallery, real rooms of THIS spa only (client's rule): the first one
    * is shown wide, the others in pairs. Empty = placeholders.
@@ -144,6 +146,7 @@ export const locations: Record<LocationId, Location> = {
     schedule: [],
     menu: treatmentMenu,
     photo: { src: 'd8/treatment-room.jpg', position: '35% 50%' },
+    pickerPhoto: { src: 'd8/reception.jpg', position: '50% 40%' },
     space: [
       {
         src: 'd8/reception.jpg',
@@ -197,10 +200,11 @@ export const locations: Record<LocationId, Location> = {
     schedule: [],
     menu: treatmentMenu,
     photo: { src: 'd2/treatment-room.jpg', position: '30% 50%' },
+    pickerPhoto: { src: 'd2/reception.jpg', position: '50% 70%' },
     space: [
       {
         src: 'd2/reception.jpg',
-        position: '50% 55%',
+        position: '50% 70%',
         caption: 'Reception',
         alt: "Reception lounge at KAMA Spa St. Stephen's Green, with a velvet armchair and warm lighting",
       },

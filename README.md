@@ -35,7 +35,7 @@ Não existe central de agendamento. Cada unidade tem o próprio telefone e o pr�
 1. **Verificação de idade (+18)**: overlay em todas as páginas (não só na home), porque quem chega
    pelo Google Maps ou por anúncio cai direto na página da unidade. "No, leave" sai para o Google.
    A confirmação fica salva no navegador. O conteúdo continua no HTML, então o Google o lê.
-2. **Escolha da unidade** (`/`): dois cartões com foto. `/unidades` e `/locations` redirecionam
+2. **Escolha da unidade** (`/`): dois cartões com a foto da recepção de cada unidade. `/unidades` e `/locations` redirecionam
    para cá (vercel.json).
 3. **Página da unidade**, nesta ordem:
    - hero com "Book Your Experience", WhatsApp e Call (números daquela unidade);
@@ -192,7 +192,9 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
 Coloque o arquivo original (JPEG ou PNG, de 1200 a 2000 px no maior lado) em
 `src/assets/photos/<d8|d2>/` e aponte para ele em [src/data/locations.ts](src/data/locations.ts):
 
-- `photo`: topo da página (recortada em 4:5) e cartão da escolha de unidade (16:9);
+- `photo`: topo da página da unidade (recortada em 4:5);
+- `pickerPhoto`: cartão da escolha de unidade (16:9), hoje a recepção (pedido da cliente).
+  Sem ela, o cartão usa `photo`;
 - `space`: galeria "Our Space", com `caption` (Reception, Treatment room, Shower room) e `alt`.
   A primeira foto aparece larga e as outras em pares;
 - `therapists[].photo`: retrato 3:4, sem rosto.
