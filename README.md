@@ -185,7 +185,7 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
       Hoje só carregam com consentimento.
 - [ ] Nome jurídico e e-mail para a política de privacidade
 - [ ] ID do GTM e propriedade GA4
-- [ ] Website ID do Crisp de cada unidade, para ligar o chat
+- [ ] Website ID do Crisp do D2, para ligar o chat (o D8 já está ligado)
 
 ### Como trocar as fotos
 

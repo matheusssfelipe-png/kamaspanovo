@@ -128,7 +128,7 @@ export const locations: Record<LocationId, Location> = {
       e164: '+353899763979',
       message: "Hello KAMA Spa Portobello (Dublin 8), I'd like to book an appointment.",
     },
-    chat: { websiteId: TODO },
+    chat: { websiteId: 'cebedd28-4e6b-4075-aa98-b13086bb01a7' },
     address: { street: 'Clanbrassil Street Upper', area: 'Portobello', postalCode: 'Dublin 8' },
     mapQuery: 'Clanbrassil Street Upper, Dublin 8, Ireland',
     hours: standardHours,
