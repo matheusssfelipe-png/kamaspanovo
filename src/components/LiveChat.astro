@@ -1,7 +1,9 @@
 ---
 /**
- * Live chat with THIS spa's reception (Crisp, one workspace per spa: see `chat` in
- * src/data/locations.ts). Reception answers from the Crisp app on any phone or computer.
+ * Live chat with reception (Crisp: see `chat` in src/data/locations.ts). One person answers
+ * both spas from one Crisp inbox, on the Crisp app or any computer, so every conversation is
+ * labelled with the spa page it came from: in the name ("Maria · D2"), which shows in the
+ * inbox and the phone notification, plus a Crisp segment and a "spa" data field.
  *
  * Nothing from Crisp loads until the visitor opens the chat: no cookies, no weight on
  * the page. The one exception is a visitor who already sent a message in the last
@@ -27,11 +29,12 @@ const { location } = Astro.props;
 ---
 
 <div
-  class="on-dark fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-50 border border-gold-400/40 bg-navy-900 p-5 pr-12 text-ivory-100 shadow-2xl md:inset-x-auto md:right-6 md:bottom-28 md:w-80"
+  class="chat-panel on-dark fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-50 border border-gold-400/40 bg-navy-900 p-5 pr-12 text-ivory-100 shadow-2xl md:inset-x-auto md:right-6 md:bottom-28 md:w-80"
   data-chat
   data-mode={chatMode(location)}
   data-website={location.chat.websiteId}
   data-id={location.id}
+  data-slug={location.slug}
   data-name={location.name}
   hidden
 >
@@ -41,7 +44,7 @@ const { location } = Astro.props;
       <p class="eyebrow">Live chat</p>
       <p class="mt-2 font-display text-2xl leading-tight text-ivory-50">Before we start</p>
       <p class="mt-1 text-xs leading-relaxed text-ivory-200">
-        So our {location.area} reception knows who they are speaking with.
+        So our reception knows who they are speaking with.
       </p>
     </div>
     <label class="grid gap-1.5 text-xs font-medium tracking-[0.08em] text-ivory-200">
@@ -70,7 +73,7 @@ const { location } = Astro.props;
     <p class="text-xs text-terracotta-400" role="alert" data-chat-error hidden></p>
     <button type="submit" class="btn btn-gold w-full">Start chat</button>
     <p class="text-[0.7rem] leading-relaxed text-mist">
-      Seen only by this spa’s reception. <a href="/privacy" class="underline hover:text-ivory-100">Privacy</a>
+      Seen only by our reception. <a href="/privacy" class="underline hover:text-ivory-100">Privacy</a>
     </p>
   </form>
   <a
@@ -97,6 +100,34 @@ const { location } = Astro.props;
   </button>
 </div>
 
+<style>
+  /*
+   * The panel never runs off the screen: past its maximum height it scrolls inside. That
+   * matters on a phone on its side (about 360 px tall) and when the keyboard is open.
+   * vh first for old browsers, dvh (the height actually visible) where supported.
+   */
+  .chat-panel {
+    max-height: calc(100vh - 7.25rem - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 7.25rem - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  @media (min-width: 768px) {
+    .chat-panel {
+      max-height: calc(100vh - 8rem);
+      max-height: calc(100dvh - 8rem);
+    }
+  }
+  /* Short screens (phone on its side): the panel may cover the bottom bar and use the full height. */
+  @media (max-height: 500px) {
+    .chat-panel {
+      bottom: calc(0.5rem + env(safe-area-inset-bottom));
+      max-height: calc(100vh - 1rem - env(safe-area-inset-bottom));
+      max-height: calc(100dvh - 1rem - env(safe-area-inset-bottom));
+    }
+  }
+</style>
+
 <script>
   interface Crisp {
     push: (command: unknown[]) => unknown;
@@ -116,13 +147,17 @@ const { location } = Astro.props;
   if (panel) init(panel);
 
   function init(panel: HTMLElement) {
-    const { mode, website = '', id = '', name = '' } = panel.dataset;
+    const { mode, website = '', id = '', slug = '', name = '' } = panel.dataset;
     const text = panel.querySelector<HTMLElement>('[data-chat-text]')!;
     const fallback = panel.querySelector<HTMLElement>('[data-chat-fallback]')!;
     const form = panel.querySelector<HTMLFormElement>('[data-chat-form]')!;
     const formError = form.querySelector<HTMLElement>('[data-chat-error]')!;
     const launchers = document.querySelectorAll<HTMLElement>('[data-chat-open]');
-    const storageKey = `kama-chat-${id}`;
+    // Per inbox, not per spa: both spa pages share one conversation when they share an inbox.
+    const storageKey = `kama-chat-${website}`;
+    const legacyKey = `kama-chat-${id}`;
+    const tag = ` · ${id.toUpperCase()}`;
+    const tagged = (nickname: string) => `${nickname.replace(/ · D\d+$/, '')}${tag}`;
 
     let injected = false;
     let ready = false;
@@ -172,17 +207,30 @@ const { location } = Astro.props;
     // The visitor clicked Chat and Crisp is ready: introduce first if needed.
     const proceed = () => (known() ? reveal() : showForm());
 
+    // One person answers both spas from the same inbox: say which spa page this is.
+    // Segments add up (a client who asked about both shows both); the name and the
+    // "spa" field follow the page the client is on now.
+    const label = () => {
+      const crisp = w.$crisp!;
+      crisp.push(['set', 'session:segments', [[slug]]]);
+      crisp.push(['set', 'session:data', [[['spa', name]]]]);
+      if (!known()) return;
+      try {
+        const nickname = String(crisp.get?.('user:nickname') ?? '');
+        if (!nickname.endsWith(tag)) crisp.push(['set', 'user:nickname', [tagged(nickname)]]);
+      } catch {}
+    };
+
+    const ownLabels = new Map([...launchers].map((l) => [l, l.getAttribute('aria-label') ?? `Chat with ${name}`]));
     const setUnread = (count: number) => {
       launchers.forEach((launcher) => {
+        const label = ownLabels.get(launcher)!;
         const badge = launcher.querySelector<HTMLElement>('[data-chat-badge]');
         if (badge) {
           badge.hidden = count === 0;
           badge.textContent = String(count);
         }
-        launcher.setAttribute(
-          'aria-label',
-          count ? `Chat with ${name}: ${count} new message${count > 1 ? 's' : ''}` : `Chat with ${name}`,
-        );
+        launcher.setAttribute('aria-label', count ? `${label}: ${count} new message${count > 1 ? 's' : ''}` : label);
       });
     };
 
@@ -215,6 +263,7 @@ const { location } = Astro.props;
       crisp.push(['on', 'session:loaded', () => {
         ready = true;
         failed = false;
+        label();
         if (wanted) proceed();
         else refreshUnread();
       }]);
@@ -276,7 +325,7 @@ const { location } = Astro.props;
         form.querySelector<HTMLInputElement>(`[name="${visitor.length < 2 ? 'name' : 'phone'}"]`)!.focus();
         return;
       }
-      w.$crisp!.push(['set', 'user:nickname', [visitor]]);
+      w.$crisp!.push(['set', 'user:nickname', [tagged(visitor)]]);
       w.$crisp!.push(['set', 'user:phone', [phone]]);
       form.reset();
       reveal();
@@ -290,7 +339,7 @@ const { location } = Astro.props;
     // Someone who wrote recently may have a reply waiting.
     let last = 0;
     try {
-      last = Number(localStorage.getItem(storageKey) ?? 0);
+      last = Math.max(Number(localStorage.getItem(storageKey) ?? 0), Number(localStorage.getItem(legacyKey) ?? 0));
     } catch {}
     if (mode === 'live' && Date.now() - last < REPLY_WINDOW) {
       if (document.readyState === 'complete') load();

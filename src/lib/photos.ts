@@ -18,3 +18,21 @@ export function findPhoto(path: string): ImageMetadata | undefined {
 export function photoExists(path: string): boolean {
   return Boolean(findPhoto(path));
 }
+
+/** "Bella" -> "bella", "Ana Luísa" -> "ana-luisa": the file name of a therapist's portrait. */
+export const photoSlug = (name: string): string =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/**
+ * A therapist's portrait, found by name: src/assets/photos/team/<name>.jpg (or .jpeg,
+ * .png, .webp). The same photo serves both spas. None yet = the silhouette.
+ */
+export function findTeamPhoto(name: string): string | undefined {
+  const slug = photoSlug(name);
+  return ['jpg', 'jpeg', 'png', 'webp'].map((ext) => `team/${slug}.${ext}`).find(photoExists);
+}

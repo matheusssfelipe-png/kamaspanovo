@@ -3,6 +3,14 @@
  * Our Therapists (client's brief): one 3:4 portrait each, plain midnight-navy
  * satin robe, face never shown (back, profile or seated), hair and posture,
  * warm soft light, same setting for all. Professional name only.
+ *
+ * With a rota (the client's sheet, src/lib/rota.ts) the section has two tabs:
+ *   Today's Team  : who is on today; after the last bookable time, tomorrow.
+ *   Meet the Team : the whole team, or, after picking one of the next 14 days, who is on.
+ * "Book with <name>" fills that therapist and day into the booking form. Every card is in
+ * the HTML once; the tabs only show or hide cards, so no photo loads twice. "Today" is
+ * worked out in the visitor's browser in Dublin time, so the static page never goes stale.
+ * Without a rota (or without JavaScript) the whole team is shown, as before.
  */
 import type { Location } from '../data/locations';
 import Photo from './Photo.astro';
@@ -12,9 +20,21 @@ interface Props {
 }
 
 const { location } = Astro.props;
+const hasRota = location.schedule.length > 0;
+
+const data = {
+  close: location.hours.close,
+  lastAppointment: location.hours.lastAppointment,
+  days: location.schedule,
+};
 ---
 
-<section id="therapists" class="on-dark defer-render bg-navy-900 text-ivory-100" aria-labelledby="therapists-title">
+<section
+  id="therapists"
+  class="on-dark defer-render bg-navy-900 text-ivory-100"
+  aria-labelledby="therapists-title"
+  data-team={hasRota ? '' : undefined}
+>
   <div class="mx-auto max-w-6xl px-5 py-16 md:px-8 md:py-24">
     <div class="mx-auto max-w-2xl text-center">
       <p class="eyebrow">Our Therapists</p>
@@ -26,33 +46,302 @@ const { location } = Astro.props;
       </p>
     </div>
 
-    <ul class="mt-14 grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+    {
+      hasRota && (
+        <div class="mt-12" data-team-controls hidden>
+          <div role="tablist" aria-label="Our therapists" class="mx-auto flex w-fit border border-ivory-100/20">
+            <button type="button" role="tab" id="team-tab-today" class="team-tab" aria-controls="team-panel" aria-selected="true" data-tab="today">
+              Today's Team
+            </button>
+            <button type="button" role="tab" id="team-tab-all" class="team-tab" aria-controls="team-panel" aria-selected="false" tabindex="-1" data-tab="all">
+              Meet the Team
+            </button>
+          </div>
+
+          <div class="-mx-5 mt-8 overflow-x-auto px-5 pb-1 md:mx-0 md:px-0" data-team-days hidden>
+            <div class="mx-auto flex w-max gap-2" role="group" aria-label="Choose a day" data-team-day-list />
+          </div>
+
+          <p class="mt-8 text-center font-display text-2xl text-gold-300 md:text-3xl" data-team-heading />
+        </div>
+      )
+    }
+
+    <div id="team-panel" role={hasRota ? 'tabpanel' : undefined} aria-labelledby={hasRota ? 'team-tab-today' : undefined}>
       {
-        location.therapists.map((therapist) => (
-          <li>
-            <figure>
-              <Photo
-                src={therapist.photo}
-                alt={`${therapist.name}, massage therapist at ${location.name}`}
-                placeholder="Portrait pending"
-                class="aspect-[3/4]"
-                sizes="(min-width: 1152px) 260px, (min-width: 768px) 25vw, 50vw"
-                silhouette
-              />
-              <figcaption class="mt-4 text-center">
-                <p class="font-display text-2xl text-gold-300">{therapist.name}</p>
-                <p class="mt-1 text-[0.7rem] font-medium tracking-[0.1em] md:tracking-[0.2em] text-mist uppercase">
-                  Massage Therapist
-                </p>
-              </figcaption>
-            </figure>
-          </li>
-        ))
+        hasRota && (
+          <div class="mx-auto mt-6 max-w-md text-center" data-team-empty hidden>
+            <p class="text-sm leading-relaxed text-ivory-200" data-team-empty-text />
+            <a href="#book" class="btn btn-gold mt-6">Book Your Experience</a>
+          </div>
+        )
       }
-    </ul>
+
+      <ul class="mt-10 flex flex-wrap justify-center gap-x-4 gap-y-10 md:gap-x-6" aria-live={hasRota ? 'polite' : undefined}>
+        {
+          location.therapists.map((therapist) => (
+            <li class="w-[calc(50%-0.5rem)] md:w-[calc(25%-1.125rem)]" data-name={therapist.name}>
+              <figure>
+                <Photo
+                  src={therapist.photo}
+                  alt={`${therapist.name}, massage therapist at ${location.name}`}
+                  placeholder="Portrait pending"
+                  class="aspect-[3/4]"
+                  sizes="(min-width: 1152px) 260px, (min-width: 768px) 25vw, 50vw"
+                  silhouette
+                />
+                <figcaption class="mt-4 text-center">
+                  <p class="font-display text-2xl text-gold-300">{therapist.name}</p>
+                  <p class="mt-1 text-[0.7rem] font-medium tracking-[0.1em] text-mist uppercase md:tracking-[0.2em]">
+                    Massage Therapist
+                  </p>
+                  {hasRota && <p class="mt-2 text-xs text-ivory-200" data-team-next />}
+                </figcaption>
+              </figure>
+              {hasRota && (
+                <a
+                  href="#book"
+                  class="btn btn-line mt-4 w-full px-2 text-[0.65rem] tracking-[0.14em] whitespace-normal"
+                  data-book-therapist={therapist.name}
+                  data-track="book_therapist"
+                  data-location={location.id}
+                  data-placement="team"
+                >
+                  Book with {therapist.name}
+                </a>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
 
     <p class="mt-14 text-center text-xs font-medium tracking-[0.2em] text-gold-400 md:tracking-[0.35em] uppercase">
       Discretion · Comfort · Professionalism
     </p>
   </div>
 </section>
+
+{hasRota && <script type="application/json" id="team-data" set:html={JSON.stringify(data)} />}
+
+<style>
+  .team-tab {
+    min-height: 2.75rem;
+    padding: 0.6rem 1.1rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-ivory-200);
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  @media (min-width: 768px) {
+    .team-tab {
+      padding-inline: 1.75rem;
+      letter-spacing: 0.22em;
+    }
+  }
+  .team-tab[aria-selected='true'] {
+    background-color: var(--color-gold-400);
+    color: var(--color-navy-900);
+  }
+  .team-tab[aria-selected='false']:hover {
+    color: var(--color-gold-300);
+  }
+
+  /* Day chips, built by the script below. */
+  [data-team-day-list] :global(button) {
+    display: flex;
+    min-width: 3.5rem;
+    min-height: 3.5rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    border: 1px solid color-mix(in oklab, var(--color-ivory-100) 20%, transparent);
+    padding: 0.4rem 0.6rem;
+    color: var(--color-ivory-100);
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+  [data-team-day-list] :global(button:hover) {
+    border-color: var(--color-gold-400);
+  }
+  [data-team-day-list] :global(button[aria-pressed='true']) {
+    border-color: var(--color-gold-400);
+    background-color: var(--color-navy-700);
+  }
+  /* A day with no published team yet: still selectable, quieter. */
+  [data-team-day-list] :global(button[data-empty]) {
+    opacity: 0.55;
+  }
+  [data-team-day-list] :global(.chip-top) {
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-mist);
+  }
+  [data-team-day-list] :global(.chip-day) {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    line-height: 1;
+  }
+</style>
+
+<script>
+  interface TeamData {
+    close: string;
+    lastAppointment: string;
+    days: { date: string; therapists: string[] }[];
+  }
+
+  const section = document.querySelector<HTMLElement>('[data-team]');
+  const raw = document.getElementById('team-data')?.textContent;
+  if (section && raw) initTeam(section, JSON.parse(raw) as TeamData);
+
+  function initTeam(section: HTMLElement, data: TeamData) {
+    const $ = <T extends Element>(selector: string) => section.querySelector<T>(selector)!;
+    const controls = $<HTMLElement>('[data-team-controls]');
+    const tabs = [...section.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panel = $<HTMLElement>('#team-panel');
+    const dayBar = $<HTMLElement>('[data-team-days]');
+    const dayList = $<HTMLElement>('[data-team-day-list]');
+    const heading = $<HTMLElement>('[data-team-heading]');
+    const empty = $<HTMLElement>('[data-team-empty]');
+    const emptyText = $<HTMLElement>('[data-team-empty-text]');
+    const cards = [...section.querySelectorAll<HTMLElement>('li[data-name]')];
+
+    // "Now" in Dublin, whatever the visitor's own time zone.
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Dublin',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '0';
+    const today = `${part('year')}-${part('month')}-${part('day')}`;
+    const nowMinutes = Number(part('hour')) * 60 + Number(part('minute'));
+
+    const toMinutes = (hhmm: string) => {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    };
+    const addDays = (iso: string, n: number) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+    };
+
+    // Same rule as the booking form: today counts while a 30-min slot can still start
+    // 30 min from now and end by closing time. After that, "today" means tomorrow.
+    const latest = Math.min(toMinutes(data.lastAppointment), toMinutes(data.close) - 30);
+    const bookableToday = Math.ceil((nowMinutes + 30) / 30) * 30 <= latest;
+    const first = bookableToday ? today : addDays(today, 1);
+    const fortnight = Array.from({ length: 14 }, (_, i) => addDays(first, i));
+    const onDay = new Map(data.days.map((d) => [d.date, d.therapists]));
+
+    const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-IE', { ...options, timeZone: 'UTC' });
+    const longDate = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
+    const shortDate = fmt({ weekday: 'short', day: 'numeric', month: 'short' });
+    const weekday = fmt({ weekday: 'short' });
+    const dayOfMonth = fmt({ day: 'numeric' });
+    const asDate = (iso: string) => new Date(`${iso}T12:00:00Z`);
+    const relative = (iso: string) =>
+      iso === today ? 'Today' : iso === addDays(today, 1) ? 'Tomorrow' : shortDate.format(asDate(iso));
+
+    let tab: 'today' | 'all' = 'today';
+    let picked = ''; // a day chosen in Meet the Team; '' = the whole team
+
+    // Day chips: "All" then the next 14 days.
+    const chips = ['', ...fortnight].map((iso) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.dataset.day = iso;
+      if (!iso) {
+        chip.innerHTML = '<span class="chip-top">Whole</span><span class="chip-day">Team</span>';
+        chip.setAttribute('aria-label', 'The whole team');
+      } else {
+        const top = iso === today ? 'Today' : weekday.format(asDate(iso));
+        chip.innerHTML = `<span class="chip-top">${top}</span><span class="chip-day">${dayOfMonth.format(asDate(iso))}</span>`;
+        chip.setAttribute('aria-label', longDate.format(asDate(iso)));
+        if (!onDay.get(iso)?.length) chip.dataset.empty = '';
+      }
+      chip.addEventListener('click', () => {
+        picked = iso;
+        render();
+      });
+      dayList.append(chip);
+      return chip;
+    });
+
+    function render() {
+      const day = tab === 'today' ? first : picked;
+      const team = day ? onDay.get(day) ?? [] : null;
+
+      tabs[0].textContent = first === today ? "Today's Team" : "Tomorrow's Team";
+      tabs.forEach((t) => {
+        const selected = t.dataset.tab === tab;
+        t.setAttribute('aria-selected', String(selected));
+        t.tabIndex = selected ? 0 : -1;
+      });
+      panel.setAttribute('aria-labelledby', tab === 'today' ? 'team-tab-today' : 'team-tab-all');
+      dayBar.hidden = tab !== 'all';
+      chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.day === picked)));
+
+      heading.textContent = day
+        ? `${day === today ? 'Today · ' : day === addDays(today, 1) ? 'Tomorrow · ' : ''}${longDate.format(asDate(day))}`
+        : 'Our whole team';
+
+      for (const card of cards) {
+        const name = card.dataset.name ?? '';
+        const index = team ? team.indexOf(name) : 0;
+        card.hidden = index < 0;
+        card.style.order = team ? String(index) : '';
+
+        // The day "Book" fills in: the day shown, or (whole team) her next day in the fortnight.
+        const bookDay = day || fortnight.find((d) => onDay.get(d)?.includes(name)) || '';
+        const link = card.querySelector<HTMLAnchorElement>('[data-book-therapist]');
+        if (link) {
+          link.dataset.bookDate = bookDay;
+          link.hidden = !bookDay;
+        }
+        // Whole team only: when she is next on.
+        const nextLine = card.querySelector<HTMLElement>('[data-team-next]');
+        if (nextLine) {
+          nextLine.hidden = Boolean(day);
+          nextLine.textContent = bookDay ? `Next with us: ${relative(bookDay)}` : 'Dates to be confirmed';
+        }
+      }
+
+      empty.hidden = !team || team.length > 0;
+      emptyText.textContent =
+        tab === 'today'
+          ? `${first === today ? "Today's" : "Tomorrow's"} team will be confirmed shortly. Our reception will be happy to advise.`
+          : 'The team for this day will be confirmed shortly. Our reception will be happy to advise.';
+    }
+
+    function select(next: 'today' | 'all', focus = false) {
+      tab = next;
+      render();
+      if (focus) tabs.find((t) => t.dataset.tab === next)?.focus();
+    }
+
+    tabs.forEach((t) => t.addEventListener('click', () => select(t.dataset.tab as 'today' | 'all')));
+    // Arrow keys move between the two tabs (WAI-ARIA tabs pattern).
+    tabs[0].parentElement!.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const toAll = event.key === 'End' || (event.key !== 'Home' && tab === 'today');
+      select(toAll ? 'all' : 'today', true);
+    });
+
+    controls.hidden = false;
+    render();
+  }
+</script>

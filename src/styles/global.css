@@ -139,15 +139,6 @@
     background-color: #4ade80;
   }
 
-  /* Ivory: live chat on this page. */
-  .btn-chat {
-    background-color: var(--color-ivory-100);
-    color: var(--color-navy-900);
-  }
-  .btn-chat:hover {
-    background-color: var(--color-ivory-50);
-  }
-
   .btn-line {
     border: 1px solid color-mix(in oklab, currentColor 40%, transparent);
   }

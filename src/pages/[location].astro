@@ -23,11 +23,15 @@ import { allLocations, type Location } from '../data/locations';
 import { site } from '../data/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { isPlaceholder } from '../lib/contact';
+import { loadRota, withRota } from '../lib/rota';
 import { validateLocations } from '../lib/validate';
 
-export function getStaticPaths() {
-  validateLocations(allLocations);
-  return allLocations.map((location) => ({
+export async function getStaticPaths() {
+  // Team and rota of each spa from the client's sheet (read once, at build time).
+  const rota = await loadRota();
+  const located = allLocations.map((location) => withRota(location, rota));
+  validateLocations(located);
+  return located.map((location) => ({
     params: { location: location.slug },
     props: { location },
   }));
@@ -51,10 +55,14 @@ const jsonLd = isPlaceholder(location.phone.e164)
   : {
       '@context': 'https://schema.org',
       '@type': 'DaySpa',
+      '@id': `${pageUrl}#spa`,
       name: location.name,
       url: pageUrl,
+      image: new URL(previewImage ?? '/og/kama.jpg', Astro.site).href,
       telephone: location.phone.e164,
       priceRange: '€€€',
+      currenciesAccepted: 'EUR',
+      paymentAccepted: 'Cash, Bank transfer',
       address: {
         '@type': 'PostalAddress',
         ...(isPlaceholder(location.address.street) ? {} : { streetAddress: location.address.street }),
@@ -72,7 +80,7 @@ const jsonLd = isPlaceholder(location.phone.e164)
 ---
 
 <BaseLayout
-  title={`${location.name} | Boutique Massage Spa in ${location.district}, Dublin`}
+  title={`${location.name} | Boutique Massage Spa in ${location.district}`}
   description={`${location.tagline} The Art of Touch. Book directly with our ${location.area} reception.`}
   bodyClass="bg-navy-950 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0"
   image={previewImage}
@@ -86,8 +94,11 @@ const jsonLd = isPlaceholder(location.phone.e164)
     <section class="on-dark bg-navy-900 text-ivory-100">
       <div class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-16 md:grid-cols-[7fr_5fr] md:gap-14 md:px-8 md:pt-20 md:pb-28">
         <div>
-          <p class="eyebrow">{location.area} · {location.district}</p>
-          <h1 class="mt-5 text-6xl md:text-8xl">{site.tagline}</h1>
+          <!-- The place is part of the H1 (search: "massage Portobello", "Dublin 8"); it looks as before. -->
+          <h1>
+            <span class="eyebrow block font-sans leading-normal">{location.area} · {location.district}</span>
+            <span class="mt-5 block text-6xl tracking-[-0.01em] md:text-8xl">{site.tagline}</span>
+          </h1>
           <p class="mt-5 font-display text-2xl text-gold-300 italic md:text-3xl">{site.subline}</p>
           <p class="mt-6 max-w-md leading-relaxed text-ivory-200">
             An exclusive sanctuary where the art of massage meets refined comfort, tranquillity and

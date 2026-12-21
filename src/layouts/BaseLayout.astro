@@ -37,8 +37,7 @@ const imageUrl = new URL(image, Astro.site).href;
     <title>{title}</title>
     <Fonts />
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex" />}
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_IE" />

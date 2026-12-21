@@ -320,6 +320,20 @@ const data = {
       });
     });
 
+    // "Book with <name>" in Our Therapists fills in her day and her name.
+    document.addEventListener('click', (event) => {
+      const link = (event.target as Element).closest?.<HTMLElement>('[data-book-therapist]');
+      if (!link) return;
+      const day = link.dataset.bookDate ?? '';
+      if ([...date.options].some((o) => o.value === day)) date.value = day;
+      updateTherapists();
+      const who = link.dataset.bookTherapist ?? '';
+      if ([...therapist.options].some((o) => o.value === who)) therapist.value = who;
+      updateTimes();
+      error.hidden = true;
+      updateSummary();
+    });
+
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const t = selectedTreatment();

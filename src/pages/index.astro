@@ -12,12 +12,15 @@ import { site } from '../data/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="KAMA Spa | Boutique Massage Spa in Dublin · Portobello & St. Stephen's Green">
+<BaseLayout title="KAMA Spa Dublin | Boutique Massage Spa in Dublin 8 & Dublin 2">
   <main class="on-dark flex-1 bg-navy-900 text-ivory-100">
     <div class="mx-auto max-w-6xl px-5 py-12 md:px-8 md:py-14">
       <div class="flex flex-col items-center text-center">
-        <Logo size="md" descriptor />
-        <h1 class="mt-10 text-5xl md:text-6xl">{site.tagline}</h1>
+        <!-- The H1 reads "Kama Boutique Massage Spa The Art of Touch."; it looks as before. -->
+        <h1 class="flex flex-col items-center">
+          <Logo size="md" descriptor class="font-sans" />
+          <span class="mt-10 text-5xl tracking-[-0.01em] md:text-6xl">{site.tagline}</span>
+        </h1>
         <p class="mt-3 font-display text-2xl text-gold-300 italic">{site.subline}</p>
         <p class="mt-6 max-w-xl leading-relaxed text-ivory-200">
           Two private sanctuaries in Dublin, each with its own team and booking line. Choose where

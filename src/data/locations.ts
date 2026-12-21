@@ -59,8 +59,9 @@ export interface Location {
   phone: { display: string; e164: string };
   whatsapp: { e164: string; message: string };
   /**
-   * Live chat: the Website ID of THIS spa's own Crisp workspace (Crisp > Settings >
-   * Workspace Settings > Setup & Integrations). Never reuse the other spa's ID.
+   * Live chat: the Website ID of the Crisp workspace that answers this spa (Crisp > Settings >
+   * Workspace Settings > Setup & Integrations). Both spas share one inbox (KAMA_INBOX) because
+   * one person answers both; every conversation is labelled with its spa (see LiveChat.astro).
    */
   chat: { websiteId: string };
   address: {
@@ -103,6 +104,12 @@ export interface Location {
 
 const TODO = 'TODO';
 
+/**
+ * The one Crisp inbox for both spas (client's decision, 18 Dec 2026: a single person answers
+ * both). Not a secret: Crisp shows it in the page. To split again, give a spa its own ID.
+ */
+const KAMA_INBOX = 'cebedd28-4e6b-4075-aa98-b13086bb01a7';
+
 const placeholderTherapists = (count: number): Therapist[] =>
   Array.from({ length: count }, () => ({ name: 'Therapist' }));
 
@@ -128,7 +135,7 @@ export const locations: Record<LocationId, Location> = {
       e164: '+353899763979',
       message: "Hello KAMA Spa Portobello (Dublin 8), I'd like to book an appointment.",
     },
-    chat: { websiteId: 'cebedd28-4e6b-4075-aa98-b13086bb01a7' },
+    chat: { websiteId: KAMA_INBOX },
     address: { street: 'Clanbrassil Street Upper', area: 'Portobello', postalCode: 'Dublin 8' },
     mapQuery: 'Clanbrassil Street Upper, Dublin 8, Ireland',
     hours: standardHours,
@@ -182,7 +189,7 @@ export const locations: Record<LocationId, Location> = {
       e164: '+353838855339',
       message: "Hello KAMA Spa St. Stephen's Green (Dublin 2), I'd like to book an appointment.",
     },
-    chat: { websiteId: TODO },
+    chat: { websiteId: KAMA_INBOX },
     address: { street: TODO, area: "St. Stephen's Green", postalCode: 'Dublin 2' },
     mapQuery: "St Stephen's Green, Dublin 2, Ireland",
     hours: standardHours,

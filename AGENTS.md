@@ -4,9 +4,11 @@
   `src/data/locations.ts`, and each number may appear only on its own spa's page. Never put a
   number on the location picker, the footer or the "other spa" link. `src/lib/validate.ts` fails
   the build if both spas share a number: do not weaken it.
-- Live chat follows the same separation: one Crisp workspace (`chat.websiteId`) per spa, enforced in
-  `src/lib/validate.ts`. Crisp loads only when the visitor opens the chat (or wrote in the last
-  7 days); never load it on page view. If it fails, offer that same spa's WhatsApp.
+- Live chat is the one exception to that separation: one person answers both spas, so both share
+  one Crisp inbox (`KAMA_INBOX` in `locations.ts`, client's decision 2026-12-18). Every
+  conversation must say which spa page it came from (name "Maria · D2", segment, `spa` data in
+  `LiveChat.astro`): keep that labelling. Crisp loads only when the visitor opens the chat (or
+  wrote in the last 7 days); never load it on page view. If it fails, offer that same spa's WhatsApp.
 - Spa page URLs (`/dublin-8-portobello`, `/dublin-2-stephens-green`) are linked from each Google
   Business Profile. Do not rename them.
 - Site copy is English (en-IE, British spelling). Keep the tone discreet and premium: no explicit
@@ -18,6 +20,11 @@
 - Photos: originals in `src/assets/photos/<spa>/`, named in `locations.ts`; always through
   `Photo.astro` (Astro makes the sizes). A spa page shows only that spa's own rooms. AI-touched
   photos are allowed only if layout and colours match the real room.
+- Therapist rota: the client's Google Sheet (`scripts/rota-sheet/Code.gs`) is the source; the
+  site reads it at build time only (`src/lib/rota.ts`), never on page view, and the browser works
+  out "today" in Dublin. Both sides refuse names with digits or @ and therapists from the other
+  spa; a bad rota fails the build so the last good one stays live. The Vercel deploy hook URL
+  never goes into git. Portraits: `src/assets/photos/team/<name>.jpg`.
 - Privacy: show the street name only, never a house number or Eircode (the full address is given
   after confirmation). The booking form stores nothing; it only opens the spa's own WhatsApp.
 - Keep the site static and light (Google Ads landing pages): no client framework unless needed.

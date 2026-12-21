@@ -1,10 +1,12 @@
 import type { Location } from '../data/locations';
 import { isPlaceholder } from './contact';
 import { photoExists } from './photos';
+import { THERAPIST_NAME } from './rota';
 
 /**
- * Runs at build time (from getStaticPaths). Stops the build if the two spas share a
- * slug, phone, WhatsApp number or chat inbox, if a rota names an unknown therapist or if a
+ * Runs at build time (from getStaticPaths). Stops the build if the two spas share an
+ * id, slug, phone or WhatsApp number, if a chat ID is malformed, if a therapist name is not a plain professional
+ * name (no digits) or appears twice, if a rota names an unknown therapist or if a
  * photo file is missing. Warns
  * about data that is still a placeholder or waiting for the client's confirmation.
  */
@@ -23,26 +25,32 @@ export function validateLocations(locations: Location[]): void {
     seen.set(key, owner);
   };
 
-  const chats = new Map<string, string>();
-
   for (const location of locations) {
     const owner = `${location.name} (${location.id})`;
+    // The id also labels each chat conversation ("Maria · D2"), so it must be unique.
+    claim('id', location.id, owner);
     claim('slug', location.slug, owner);
     claim('number', location.phone.e164, owner);
     claim('number', location.whatsapp.e164, owner);
 
-    // Same golden rule as the numbers: a chat must reach its own spa's reception.
+    // Both spas may share one Crisp inbox (one person answers both); the id label above
+    // tells that person which spa the client is asking about.
     const chat = location.chat.websiteId.trim().toLowerCase();
-    if (!isPlaceholder(location.chat.websiteId)) {
-      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(chat)) {
-        errors.push(`${owner}: chat.websiteId "${location.chat.websiteId}" is not a Crisp Website ID.`);
-      }
-      const previous = chats.get(chat);
-      if (previous) errors.push(`Chat inbox "${chat}" is used by both ${previous} and ${owner}.`);
-      chats.set(chat, owner);
+    if (!isPlaceholder(location.chat.websiteId) && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(chat)) {
+      errors.push(`${owner}: chat.websiteId "${location.chat.websiteId}" is not a Crisp Website ID.`);
     }
 
+    // Placeholders share the name "Therapist"; real teams must not repeat a name.
     const names = new Set(location.therapists.map((t) => t.name));
+    const real = location.therapists.filter((t) => t.name !== 'Therapist');
+    if (new Set(real.map((t) => t.name)).size !== real.length) {
+      errors.push(`${owner}: a therapist name appears twice in the team.`);
+    }
+    for (const { name } of location.therapists) {
+      if (!THERAPIST_NAME.test(name)) {
+        errors.push(`${owner}: therapist "${name}" is not a professional name (letters only, no numbers).`);
+      }
+    }
     for (const day of location.schedule) {
       for (const name of day.therapists) {
         if (!names.has(name)) errors.push(`${owner}: rota for ${day.date} names unknown therapist "${name}".`);

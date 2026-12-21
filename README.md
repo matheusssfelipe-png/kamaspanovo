@@ -1,7 +1,7 @@
 # KAMA Spa Dublin: site unificado
 
-Um único site (domínio a confirmar: `kamaspadublin.com`) para as duas unidades da KAMA Spa em
-Dublin:
+Um único site (hoje em `kamaspanovo.vercel.app`; domínio próprio a comprar, `kamaspadublin.com`
+no briefing: ver "Domínio e SEO") para as duas unidades da KAMA Spa em Dublin:
 
 | Unidade | Rota | Perfil do Google Maps aponta para |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Dublin:
 
 Stack: Astro (site estático) + Tailwind CSS 4, hospedado na Vercel. Conteúdo em inglês (en-IE).
 Sem framework de cliente: o JavaScript do site é só o aviso de idade, o banner de cookies, o
-tracking de cliques, o formulário de agendamento e o botão do chat.
+tracking de cliques, o formulário de agendamento, as abas da equipe e o botão do chat.
 
 ## Regra de ouro: nunca misturar os números
 
@@ -28,7 +28,8 @@ Não existe central de agendamento. Cada unidade tem o próprio telefone e o pr�
   ([src/lib/validate.ts](src/lib/validate.ts)), mesmo escritos em formatos diferentes.
 - Toda mensagem de WhatsApp cita a unidade ("Hello KAMA Spa Portobello (Dublin 8), …"), para a
   recepção saber na hora onde o cliente quer agendar.
-- O chat segue a mesma regra: uma caixa de entrada por unidade (ver "Chat ao vivo").
+- O chat é a exceção: uma pessoa só responde as duas unidades, numa caixa única do Crisp, e cada
+  conversa chega marcada com a unidade (ver "Chat ao vivo").
 
 ## Fluxo
 
@@ -41,7 +42,8 @@ Não existe central de agendamento. Cada unidade tem o próprio telefone e o pr�
    - hero com "Book Your Experience", WhatsApp e Call (números daquela unidade);
    - filosofia ("Beyond the Ordinary.");
    - menu de tratamentos com preços ([src/data/treatments.ts](src/data/treatments.ts));
-   - terapeutas (silhuetas discretas, sem rosto);
+   - terapeutas: "Today's Team" e "Meet the Team", a partir da planilha da escala (retratos
+     discretos, sem rosto);
    - "Our Space": texto da cliente + fotos da recepção, das salas e do banheiro;
    - **formulário de agendamento** (ver abaixo);
    - FAQ / políticas ([src/data/policies.ts](src/data/policies.ts));
@@ -61,27 +63,97 @@ Ao enviar, abre o WhatsApp **da unidade** com a mensagem pronta. Nada é gravado
 e-mail, conta, pagamento ou dado de saúde. O endereço completo é passado pela recepção depois da
 confirmação.
 
-A escala de terapeutas por dia fica em `schedule` de cada unidade em `locations.ts` (hoje vazia,
-por isso o passo "terapeuta" não aparece). O build falha se a escala citar uma terapeuta que não
-está na lista da unidade.
+Com a escala ligada (ver abaixo), aparece o passo "terapeuta", só com quem trabalha no dia
+escolhido. Sem escala, o passo fica escondido.
+
+### Escala das terapeutas (planilha Google)
+
+A cliente monta a escala numa planilha Google, e o site mostra:
+
+- **Today's Team** (aba que abre primeiro): quem trabalha hoje. Depois do último horário que
+  ainda dá para marcar, vira "Tomorrow's Team".
+- **Meet the Team**: a equipe toda, com "Next with us: …" em cada uma. Uma faixa com os próximos
+  14 dias mostra quem trabalha no dia tocado.
+- **Book with <nome>**: preenche no formulário a terapeuta e o dia dela.
+- **Dia sem escala:** aparece "will be confirmed shortly", com o botão de agendar. Nunca uma
+  escala vencida ou inventada.
+
+**Como chega ao site.** O script da planilha ([scripts/rota-sheet/Code.gs](scripts/rota-sheet/Code.gs))
+publica a escala como JSON (Web App do Apps Script). O site lê esse JSON **só no build**, então a
+página continua estática e rápida. O dia de "hoje" é calculado no navegador de quem visita, no
+horário de Dublin. A cada 10 minutos o script confere se algo mudou e, se mudou, chama o Deploy
+Hook `planilha-escala` da Vercel, que faz um build novo. Isso também vale para edições feitas
+pelo celular, onde o menu da planilha não aparece.
+
+**Trava contra erro, nos dois lados:** a planilha recusa publicar, e o build falha, quando:
+
+- um nome tem número ou @ (protege contra telefone ou e-mail publicados por engano);
+- a terapeuta escalada é da outra unidade, está inativa ou não está na equipe;
+- alguém aparece duas vezes no mesmo dia, inclusive uma vez em cada unidade, ou um dia aparece
+  duas vezes.
+
+Nesses casos o site fica com a última escala boa, e a aba "Site" da planilha diz o que corrigir.
+Se a planilha estiver fora do ar na hora do build, o build também falha. O `npm run dev` só avisa
+e usa o que está em `locations.ts`.
+
+**A planilha:**
+
+| Aba | Conteúdo |
+| --- | --- |
+| Escala | O modelo da cliente: uma linha por dia, com Data, Dia (texto livre, ex.: "Quinta · Natal"), 2 colunas do D8 (laranja) e 3 do D2 (amarelo). Os nomes vêm de uma lista. As datas se criam sozinhas (8 semanas à frente), uma linha separa as semanas, e as linhas com mais de uma semana ficam escondidas. Nome repetido no dia fica rosa |
+| Equipe | Nome profissional, unidade (D8, D2 ou "As duas", o padrão: quase todas trabalham nas duas) e "Ativa" |
+| Site | Situação da última publicação, avisos e instruções |
+| Listas | Escondida: as listas de cada unidade, calculadas a partir de Equipe |
+
+**Fotos das terapeutas:** `src/assets/photos/team/<nome>.jpg`, com o nome em minúsculas, sem
+acento e com hífen no lugar de espaço (Bella → `bella.jpg`, Ana Luísa → `ana-luisa.jpg`). A
+mesma foto serve às duas unidades. Retrato 3:4, sem rosto. Sem foto, aparece a silhueta, e o
+build lista quem está sem foto.
+
+**Montar do zero (uma vez):**
+
+1. Criar uma planilha Google vazia (sheets.new).
+2. Em Extensões → Apps Script, apagar o que houver e colar o `Code.gs`, com o endereço do Deploy
+   Hook em `DEPLOY_HOOK`. Esse endereço **não vai para o git**: quem o tem consegue disparar
+   builds. Ele fica na Vercel, em Settings → Git → Deploy Hooks, ou em
+   `vercel deploy-hooks list`. Opcional: uma primeira escala em `STARTING_ROTA` (vazia no git),
+   que o `setup` digita enquanto a aba Escala não tiver nenhum nome.
+3. No editor, escolher a função `setup` e clicar em Executar. Autorizar a conta (em "Avançado",
+   seguir para o projeto). O script cria as abas, as listas e o gatilho de 10 minutos.
+4. Implantar → Nova implantação → App da Web, executar como "Eu", acesso "Qualquer pessoa".
+   Copiar a URL que termina em `/exec` para `rotaFeedUrl` em [src/data/site.ts](src/data/site.ts).
+5. Se o `Code.gs` mudar depois: colar de novo e, em Implantar → Gerenciar implantações, editar a
+   implantação e escolher "Nova versão". A URL continua a mesma.
+
+Testar sem a planilha: `KAMA_ROTA_URL=file:///caminho/feed.json npm run build` (mesmo formato do
+JSON do script). `KAMA_ROTA_URL=off` ignora a planilha. A lógica de conferência do script tem
+testes: `node scripts/rota-sheet/test.mjs`.
 
 ### Chat ao vivo (Crisp)
 
-Cada página de unidade tem um chat com a recepção **daquela** unidade. A equipe responde pelo app do
-Crisp (iPhone, Android) ou pelo navegador. É um workspace do Crisp por unidade; o build falha se as
-duas usarem o mesmo Website ID ou se o ID estiver malformado.
+As duas páginas de unidade têm chat, e **uma pessoa só** responde as duas (decisão da cliente em
+18/12/2026), pelo app do Crisp (iPhone, Android) ou pelo navegador. Por isso as duas usam a mesma
+caixa do Crisp (`KAMA_INBOX` em [src/data/locations.ts](src/data/locations.ts)). O Website ID não
+é senha: ele fica visível no site. O build falha se o ID estiver malformado.
 
-Para ligar:
+Para a pessoa saber de qual unidade o cliente está falando, o site marca cada conversa:
 
-1. Criar um workspace no Crisp para cada unidade.
-2. Copiar o Website ID de cada um para `chat.websiteId` em
-   [src/data/locations.ts](src/data/locations.ts). Não é senha: ele fica visível no site.
-3. Instalar o app do Crisp em quem vai responder, com as notificações ligadas.
-4. Publicar e mandar uma mensagem de teste em cada unidade, conferindo em qual conta ela chega.
+| Onde | O que aparece |
+| --- | --- |
+| Nome do cliente (lista de conversas e aviso no celular) | `Maria · D8` ou `Maria · D2`: a unidade da página em que o cliente está agora |
+| Segmento | `dublin-8-portobello` / `dublin-2-stephens-green`; somam, se o cliente passou pelas duas |
+| Dado `spa` (lateral da conversa) | Nome da unidade da página atual |
+
+Quem conversa numa unidade e depois abre o chat na outra continua a **mesma** conversa (é a mesma
+caixa); o nome muda para a unidade nova. Para separar de novo no futuro, basta dar a uma unidade o
+Website ID de outro workspace.
+
+Para conferir depois de publicar: mandar uma mensagem de teste em cada página de unidade e ver se
+ela chega com `· D8` ou `· D2` no nome.
 
 | Situação | O que aparece |
 | --- | --- |
-| Com o Website ID | Chat é o botão principal (barra do celular e botão flutuante). O WhatsApp vira ícone na barra e no topo, e continua no hero, no formulário e em "Visit" |
+| Com o Website ID | Chat é o botão flutuante. No celular ele pulsa com a mensagem "Book by chat", e a barra de baixo fica só com Book e Call; a mensagem e o pulso param quando a pessoa fecha no × ou abre o chat, e somem enquanto o formulário está na tela. O WhatsApp continua no hero, no formulário e em "Visit" (no computador, também no topo) |
 | Sem o ID, no `npm run dev` | Botões em modo de demonstração, sem conectar |
 | Sem o ID, no site publicado | Sem chat; o WhatsApp volta para o botão flutuante e a barra |
 
@@ -143,6 +215,10 @@ src/
   lib/contact.ts          ← links de WhatsApp/tel/mapa e nomes dos eventos de tracking
   lib/hours.ts            ← formatação de horários
   lib/validate.ts         ← trava de build contra números trocados e fotos inexistentes
+  lib/rota.ts             ← lê e confere a escala da planilha Google (no build)
+  assets/photos/team/     ← retratos das terapeutas, um por nome (as duas unidades)
+scripts/
+  rota-sheet/Code.gs      ← script da planilha da escala (colado no Apps Script)
   layouts/BaseLayout.astro
   components/             ← AgeGate, BookingForm, TreatmentMenu, TherapistGallery, VisitInfo, ...
   pages/index.astro       ← escolha da unidade
@@ -165,10 +241,11 @@ Eventos enviados ao `dataLayer`:
 | `chat_click_d8` / `chat_click_d2` | abriu o chat |
 | `chat_message_d8` / `chat_message_d2` | mandou a primeira mensagem no chat naquela visita (nunca o texto) |
 | `select_location` | clique num cartão de unidade (parâmetro `location_id`) |
+| `book_therapist` | clique em "Book with <nome>" na seção de terapeutas |
 | `age_confirmed` | confirmou +18 |
 
 Todos levam `location_id` e `placement` (`hero`, `header`, `booking_form`, `sticky_mobile`,
-`floating_desktop`, `visit_section`, `visit_number`, `chat_fallback`, `live_chat`, `other_spa`), para
+`floating_desktop`, `floating_mobile`, `visit_section`, `visit_number`, `chat_fallback`, `live_chat`, `team`, `other_spa`), para
 saber qual botão converte. No GTM: um trigger "Custom Event" por evento → tag de evento GA4 e tag de conversão do Google Ads.
 
 Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa aceitar o banner.
@@ -177,15 +254,16 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
 
 - [ ] **D2**: nome da rua, horários, menu/preços e texto do espaço (hoje copiados/adaptados do D8;
       o build avisa)
-- [ ] Terapeutas de cada unidade (nomes e fotos discretas) e a escala quinzenal
-- [ ] Fotos: banheiro do D8 e terapeutas (robe, silhueta, sem rosto)
+- [ ] Bruna e Zara não estão na quinzena de 14 a 27/12: continuam na equipe?
+- [ ] Natal: o D8 fecha no dia 25/12? Hoje o site oferece horário e mostra "a confirmar"
+- [ ] Fotos discretas das terapeutas (`src/assets/photos/team/`)
+- [ ] Foto do banheiro do D8
 - [ ] Arquivo do logo (hoje o logo é texto na fonte da marca)
 - [ ] Domínio: `kamaspadublin.com` (PDF) ou `kamaspa.ie` (conversa da cliente no ChatGPT)
 - [ ] Cookies de anúncio: a cliente falou em evitar; o briefing pede conversões do Google Ads.
       Hoje só carregam com consentimento.
 - [ ] Nome jurídico e e-mail para a política de privacidade
 - [ ] ID do GTM e propriedade GA4
-- [ ] Website ID do Crisp do D2, para ligar o chat (o D8 já está ligado)
 
 ### Como trocar as fotos
 
@@ -197,7 +275,8 @@ Coloque o arquivo original (JPEG ou PNG, de 1200 a 2000 px no maior lado) em
   Sem ela, o cartão usa `photo`;
 - `space`: galeria "Our Space", com `caption` (Reception, Treatment room, Shower room) e `alt`.
   A primeira foto aparece larga e as outras em pares;
-- `therapists[].photo`: retrato 3:4, sem rosto.
+- terapeutas: com a planilha ligada, a foto é achada pelo nome em `src/assets/photos/team/` (ver
+  "Escala das terapeutas"). Sem planilha, `therapists[].photo`. Retrato 3:4, sem rosto.
 
 `position` escolhe a parte da foto que fica visível quando o quadro corta (ex.: `'30% 50%'`).
 O build falha se o arquivo não existir. Cada unidade só mostra fotos dela mesma (regra da cliente).
@@ -218,3 +297,25 @@ direita, onde aparecia uma porta branca: na unidade as portas são da cor da par
 
 Importar o repositório na Vercel (framework: Astro, sem configuração extra). `vercel.json` já
 define URLs limpas sem barra no final, os redirects e headers básicos.
+
+### Domínio e SEO
+
+O endereço usado no canonical, no sitemap, no `robots.txt`, na imagem de prévia de link e nos dados
+estruturados vem da Vercel (`VERCEL_PROJECT_PRODUCTION_URL`, em
+[astro.config.mjs](astro.config.mjs)). Hoje é `kamaspanovo.vercel.app`. `SITE_URL` força outro
+endereço. Isso precisa ser o domínio que de fato abre o site: se apontar para um domínio que não
+existe, o Google e o WhatsApp seguem um link morto, e a imagem da prévia some.
+
+Quando o domínio próprio for comprado:
+
+1. Adicionar o domínio ao projeto na Vercel (Settings → Domains) e configurar o DNS.
+2. Fazer um deploy novo: o canonical, o sitemap e as prévias passam sozinhos para o domínio.
+3. Redirecionar `kamaspanovo.vercel.app` para o domínio (301), para não haver dois endereços no
+   Google.
+4. Atualizar o campo "Site" de cada Perfil da Empresa no Google para a página da unidade no
+   domínio novo.
+5. Cadastrar o domínio no Google Search Console e enviar `/sitemap-index.xml`.
+
+Cada página tem título e descrição próprios, H1 com o lugar ("Portobello · Dublin 8 / The Art of
+Touch."), dados estruturados `DaySpa` (telefone da unidade, só o nome da rua, horários e formas de
+pagamento) e a página 404 sai com `noindex`.
