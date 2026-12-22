@@ -68,9 +68,9 @@
     outline-offset: 3px;
   }
 
-  /* Height of the sticky SiteHeader, so a linked section starts right under it. */
+  /* Height of the sticky SiteHeader (on a spa page, with its spa line), so a linked section starts right under it. */
   [id] {
-    scroll-margin-top: 4.25rem;
+    scroll-margin-top: 7.75rem;
   }
 }
 
@@ -130,12 +130,15 @@
     background-color: var(--color-gold-300);
   }
 
-  /* Green: direct WhatsApp. The one exception to the palette (client's request). */
-  .btn-whatsapp {
+  /* Green: the one exception to the palette (client's request): WhatsApp, and since
+     22 Dec 2026 the mobile Chat button, to push booking by chat. */
+  .btn-whatsapp,
+  .btn-chat {
     background-color: var(--color-whatsapp);
     color: var(--color-navy-950);
   }
-  .btn-whatsapp:hover {
+  .btn-whatsapp:hover,
+  .btn-chat:hover {
     background-color: #4ade80;
   }
 

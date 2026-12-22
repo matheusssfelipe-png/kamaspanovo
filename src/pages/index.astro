@@ -28,7 +28,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </p>
       </div>
 
-      <ul class="mt-12 grid gap-6 md:grid-cols-2 md:gap-8">
+      <!-- Side by side on every screen, so neither spa comes "first" (client's request). -->
+      <ul class="mt-8 grid grid-cols-2 gap-3 md:mt-12 md:gap-8">
         {
           allLocations.map((location) => (
             <li>

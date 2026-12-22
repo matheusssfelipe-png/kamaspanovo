@@ -1,6 +1,8 @@
 export const site = {
   name: 'KAMA Spa',
   descriptor: 'Boutique Massage Spa',
+  /** What the spas are, in the client's words (22 Dec 2026): under each spa's name, always in view. */
+  category: 'Sensual & Tantric Massage Parlour',
   tagline: 'The Art of Touch.',
   subline: 'Awaken your senses. Escape the ordinary.',
   city: 'Dublin',

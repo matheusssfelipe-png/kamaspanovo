@@ -1,11 +1,15 @@
 ---
 import type { Location } from '../data/locations';
+import { site } from '../data/site';
 import { chatMode, trackingEvent, whatsappHref } from '../lib/contact';
 import Icon from './Icon.astro';
 import Logo from './Logo.astro';
 
 interface Props {
-  /** On a spa page: in-page navigation, the booking button and a way back to the picker. */
+  /**
+   * On a spa page: in-page navigation, the booking button, a way back to the picker and,
+   * always in view, which spa this is and what it is (the page's H1, client's request).
+   */
   location?: Location;
 }
 
@@ -15,8 +19,8 @@ const nav = [
   { href: '#treatments', label: 'Treatments' },
   { href: '#therapists', label: 'Therapists' },
   { href: '#the-spa', label: 'Our Space' },
-  { href: '#faq', label: 'FAQ' },
   { href: '#visit', label: 'Visit' },
+  { href: '#faq', label: 'FAQ' },
 ];
 ---
 
@@ -77,4 +81,18 @@ const nav = [
       )
     }
   </div>
+
+  {
+    location && (
+      <div class="border-t border-ivory-100/10">
+        <h1 class="mx-auto flex max-w-6xl flex-col items-center px-5 py-1.5 text-center md:flex-row md:justify-center md:gap-3 md:px-8 md:py-2">
+          <span class="eyebrow font-sans text-[0.68rem] leading-snug tracking-[0.2em] md:text-xs md:tracking-[0.26em]">
+            {location.area} · {location.district}
+          </span>
+          <span class="hidden text-gold-400/60 md:inline" aria-hidden="true">—</span>
+          <span class="font-display text-[1.05rem] leading-snug text-ivory-100 italic md:text-lg">{site.category}</span>
+        </h1>
+      </div>
+    )
+  }
 </header>

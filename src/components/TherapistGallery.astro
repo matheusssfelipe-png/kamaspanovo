@@ -4,23 +4,31 @@
  * satin robe, face never shown (back, profile or seated), hair and posture,
  * warm soft light, same setting for all. Professional name only.
  *
- * With a rota (the client's sheet, src/lib/rota.ts) the section has two tabs:
- *   Today's Team  : who is on today; after the last bookable time, tomorrow.
- *   Meet the Team : the whole team, or, after picking one of the next 14 days, who is on.
- * "Book with <name>" fills that therapist and day into the booking form. Every card is in
- * the HTML once; the tabs only show or hide cards, so no photo loads twice. "Today" is
- * worked out in the visitor's browser in Dublin time, so the static page never goes stale.
- * Without a rota (or without JavaScript) the whole team is shown, as before.
+ * Used twice on a spa page (client's request, 22 Dec 2026):
+ *   variant="today" : the first thing on the page, to book straight away. Two tabs:
+ *                     Today's Team (after the last bookable time: tomorrow's) and This Week
+ *                     (pick one of the next 7 days).
+ *   variant="team"  : further down, the whole team with names and her next day with us.
+ * The rota comes from the client's sheet (src/lib/rota.ts). "Book with <name>" opens this
+ * spa's chat with her name and day already written in (without a chat: fills the booking
+ * form). "Today" is worked out in the visitor's browser in Dublin time, so the static page
+ * never goes stale. Without a rota (or without JavaScript) the whole team is shown.
+ * Both variants use the same photo files, so the browser downloads each portrait once.
  */
 import type { Location } from '../data/locations';
+import { chatMode } from '../lib/contact';
 import Photo from './Photo.astro';
 
 interface Props {
   location: Location;
+  variant: 'today' | 'team';
 }
 
-const { location } = Astro.props;
+const { location, variant } = Astro.props;
 const hasRota = location.schedule.length > 0;
+const hasChat = chatMode(location) !== 'off';
+const isToday = variant === 'today';
+const titleId = isToday ? 'team-today-title' : 'therapists-title';
 
 const data = {
   close: location.hours.close,
@@ -30,54 +38,79 @@ const data = {
 ---
 
 <section
-  id="therapists"
-  class="on-dark defer-render bg-navy-900 text-ivory-100"
-  aria-labelledby="therapists-title"
-  data-team={hasRota ? '' : undefined}
+  id={isToday ? 'team' : 'therapists'}
+  class:list={['on-dark bg-navy-900 text-ivory-100', !isToday && 'defer-render border-t border-ivory-100/10']}
+  aria-labelledby={titleId}
+  data-team={hasRota ? variant : undefined}
 >
-  <div class="mx-auto max-w-6xl px-5 py-16 md:px-8 md:py-24">
-    <div class="mx-auto max-w-2xl text-center">
-      <p class="eyebrow">Our Therapists</p>
-      <h2 id="therapists-title" class="mt-4 text-5xl md:text-6xl">Exceptional Care. A Personal Touch.</h2>
-      <p class="mt-6 text-sm leading-relaxed text-ivory-200">
-        Our team brings together dedicated therapists, each with a distinctive approach to massage
-        and well-being. Discover their individual styles and choose the experience that best suits
-        your preferences.
-      </p>
-    </div>
-
+  <div class:list={['mx-auto max-w-6xl px-5 md:px-8', isToday ? 'pt-8 pb-14 md:pt-14 md:pb-20' : 'py-16 md:py-24']}>
     {
-      hasRota && (
-        <div class="mt-12" data-team-controls hidden>
-          <div role="tablist" aria-label="Our therapists" class="mx-auto flex w-fit border border-ivory-100/20">
-            <button type="button" role="tab" id="team-tab-today" class="team-tab" aria-controls="team-panel" aria-selected="true" data-tab="today">
-              Today's Team
-            </button>
-            <button type="button" role="tab" id="team-tab-all" class="team-tab" aria-controls="team-panel" aria-selected="false" tabindex="-1" data-tab="all">
-              Meet the Team
-            </button>
-          </div>
-
-          <div class="-mx-5 mt-8 overflow-x-auto px-5 pb-1 md:mx-0 md:px-0" data-team-days hidden>
-            <div class="mx-auto flex w-max gap-2" role="group" aria-label="Choose a day" data-team-day-list />
-          </div>
-
-          <p class="mt-8 text-center font-display text-2xl text-gold-300 md:text-3xl" data-team-heading />
+      isToday ? (
+        <div class="mx-auto max-w-2xl text-center">
+          <p class="eyebrow">Book Your Experience</p>
+          <h2 id={titleId} class="mt-3 text-[2rem] min-[360px]:text-4xl md:text-5xl">Choose Your Therapist.</h2>
+          <p class="mt-3 text-sm leading-relaxed text-ivory-200">
+            See who is with us today or later this week, and book by chat in seconds.
+          </p>
+        </div>
+      ) : (
+        <div class="mx-auto max-w-2xl text-center">
+          <p class="eyebrow">Meet the Team</p>
+          <h2 id={titleId} class="mt-4 text-5xl md:text-6xl">Exceptional Care. A Personal Touch.</h2>
+          <p class="mt-6 text-sm leading-relaxed text-ivory-200">
+            Our team brings together dedicated therapists, each with a distinctive approach to massage
+            and well-being. Discover their individual styles and choose the experience that best suits
+            your preferences.
+          </p>
         </div>
       )
     }
 
-    <div id="team-panel" role={hasRota ? 'tabpanel' : undefined} aria-labelledby={hasRota ? 'team-tab-today' : undefined}>
+    {
+      isToday && hasRota && (
+        <div class="mt-8" data-team-controls hidden>
+          <div role="tablist" aria-label="Our therapists" class="mx-auto flex w-fit border border-ivory-100/20">
+            <button type="button" role="tab" id="team-tab-today" class="team-tab" aria-controls="team-panel" aria-selected="true" data-tab="today">
+              Today's Team
+            </button>
+            <button type="button" role="tab" id="team-tab-week" class="team-tab" aria-controls="team-panel" aria-selected="false" tabindex="-1" data-tab="week">
+              This Week
+            </button>
+          </div>
+
+          <div class="-mx-5 mt-6 overflow-x-auto px-5 pb-1 md:mx-0 md:px-0" data-team-days hidden>
+            <div class="mx-auto flex w-max gap-2" role="group" aria-label="Choose a day" data-team-day-list />
+          </div>
+
+          <p class="mt-6 text-center font-display text-xl text-gold-300 min-[360px]:text-2xl md:text-3xl" data-team-heading />
+        </div>
+      )
+    }
+
+    <div
+      id={isToday ? 'team-panel' : undefined}
+      role={isToday && hasRota ? 'tabpanel' : undefined}
+      aria-labelledby={isToday && hasRota ? 'team-tab-today' : undefined}
+    >
       {
-        hasRota && (
+        isToday && hasRota && (
           <div class="mx-auto mt-6 max-w-md text-center" data-team-empty hidden>
             <p class="text-sm leading-relaxed text-ivory-200" data-team-empty-text />
-            <a href="#book" class="btn btn-gold mt-6">Book Your Experience</a>
+            {hasChat ? (
+              <button type="button" class="btn btn-gold mt-6" data-chat-open data-track="book_team_empty" data-location={location.id} data-placement="team">
+                Book by chat
+              </button>
+            ) : (
+              <a href="#book" class="btn btn-gold mt-6">Book Your Experience</a>
+            )}
           </div>
         )
       }
 
-      <ul class="mt-10 flex flex-wrap justify-center gap-x-4 gap-y-10 md:gap-x-6" aria-live={hasRota ? 'polite' : undefined}>
+      <ul
+        class:list={['flex flex-wrap justify-center gap-x-4 gap-y-10 md:gap-x-6', isToday ? 'mt-6' : 'mt-10']}
+        aria-live={isToday && hasRota ? 'polite' : undefined}
+      >
         {
           location.therapists.map((therapist) => (
             <li class="w-[calc(50%-0.5rem)] md:w-[calc(25%-1.125rem)]" data-name={therapist.name}>
@@ -95,34 +128,52 @@ const data = {
                   <p class="mt-1 text-[0.7rem] font-medium tracking-[0.1em] text-mist uppercase md:tracking-[0.2em]">
                     Massage Therapist
                   </p>
-                  {hasRota && <p class="mt-2 text-xs text-ivory-200" data-team-next />}
+                  {!isToday && hasRota && <p class="mt-2 text-xs text-ivory-200" data-team-next />}
                 </figcaption>
               </figure>
-              {hasRota && (
-                <a
-                  href="#book"
-                  class="btn btn-line mt-4 w-full px-2 text-[0.65rem] tracking-[0.14em] whitespace-normal"
-                  data-book-therapist={therapist.name}
-                  data-track="book_therapist"
-                  data-location={location.id}
-                  data-placement="team"
-                >
-                  Book with {therapist.name}
-                </a>
-              )}
+              {hasRota &&
+                (hasChat ? (
+                  <button
+                    type="button"
+                    class:list={['btn mt-4 w-full px-2 text-[0.65rem] tracking-[0.14em] whitespace-normal', isToday ? 'btn-gold' : 'btn-line']}
+                    data-book={therapist.name}
+                    data-chat-open
+                    data-track="book_therapist"
+                    data-location={location.id}
+                    data-placement={isToday ? 'team_today' : 'team'}
+                  >
+                    Book with {therapist.name}
+                  </button>
+                ) : (
+                  <a
+                    href="#book"
+                    class:list={['btn mt-4 w-full px-2 text-[0.65rem] tracking-[0.14em] whitespace-normal', isToday ? 'btn-gold' : 'btn-line']}
+                    data-book={therapist.name}
+                    data-book-therapist={therapist.name}
+                    data-track="book_therapist"
+                    data-location={location.id}
+                    data-placement={isToday ? 'team_today' : 'team'}
+                  >
+                    Book with {therapist.name}
+                  </a>
+                ))}
             </li>
           ))
         }
       </ul>
     </div>
 
-    <p class="mt-14 text-center text-xs font-medium tracking-[0.2em] text-gold-400 md:tracking-[0.35em] uppercase">
-      Discretion · Comfort · Professionalism
-    </p>
+    {
+      !isToday && (
+        <p class="mt-14 text-center text-xs font-medium tracking-[0.2em] text-gold-400 uppercase md:tracking-[0.35em]">
+          Discretion · Comfort · Professionalism
+        </p>
+      )
+    }
   </div>
 </section>
 
-{hasRota && <script type="application/json" id="team-data" set:html={JSON.stringify(data)} />}
+{isToday && hasRota && <script type="application/json" id="team-data" set:html={JSON.stringify(data)} />}
 
 <style>
   .team-tab {
@@ -199,23 +250,17 @@ const data = {
     days: { date: string; therapists: string[] }[];
   }
 
-  const section = document.querySelector<HTMLElement>('[data-team]');
   const raw = document.getElementById('team-data')?.textContent;
-  if (section && raw) initTeam(section, JSON.parse(raw) as TeamData);
+  const sections = document.querySelectorAll<HTMLElement>('[data-team]');
+  if (raw && sections.length) {
+    const clock = makeClock(JSON.parse(raw) as TeamData);
+    sections.forEach((section) => (section.dataset.team === 'today' ? initToday(section, clock) : initTeam(section, clock)));
+  }
 
-  function initTeam(section: HTMLElement, data: TeamData) {
-    const $ = <T extends Element>(selector: string) => section.querySelector<T>(selector)!;
-    const controls = $<HTMLElement>('[data-team-controls]');
-    const tabs = [...section.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    const panel = $<HTMLElement>('#team-panel');
-    const dayBar = $<HTMLElement>('[data-team-days]');
-    const dayList = $<HTMLElement>('[data-team-day-list]');
-    const heading = $<HTMLElement>('[data-team-heading]');
-    const empty = $<HTMLElement>('[data-team-empty]');
-    const emptyText = $<HTMLElement>('[data-team-empty-text]');
-    const cards = [...section.querySelectorAll<HTMLElement>('li[data-name]')];
+  type Clock = ReturnType<typeof makeClock>;
 
-    // "Now" in Dublin, whatever the visitor's own time zone.
+  /** Dates in Dublin, whatever the visitor's own time zone, and who is on each day. */
+  function makeClock(data: TeamData) {
     const parts = new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Europe/Dublin',
       year: 'numeric',
@@ -243,35 +288,58 @@ const data = {
     const latest = Math.min(toMinutes(data.lastAppointment), toMinutes(data.close) - 30);
     const bookableToday = Math.ceil((nowMinutes + 30) / 30) * 30 <= latest;
     const first = bookableToday ? today : addDays(today, 1);
-    const fortnight = Array.from({ length: 14 }, (_, i) => addDays(first, i));
+    const tomorrow = addDays(today, 1);
+    const days = (n: number) => Array.from({ length: n }, (_, i) => addDays(first, i));
     const onDay = new Map(data.days.map((d) => [d.date, d.therapists]));
 
     const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-IE', { ...options, timeZone: 'UTC' });
-    const longDate = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
-    const shortDate = fmt({ weekday: 'short', day: 'numeric', month: 'short' });
-    const weekday = fmt({ weekday: 'short' });
-    const dayOfMonth = fmt({ day: 'numeric' });
     const asDate = (iso: string) => new Date(`${iso}T12:00:00Z`);
-    const relative = (iso: string) =>
-      iso === today ? 'Today' : iso === addDays(today, 1) ? 'Tomorrow' : shortDate.format(asDate(iso));
+    const longDate = (iso: string) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(asDate(iso));
+    const shortDate = (iso: string) => fmt({ weekday: 'short', day: 'numeric', month: 'short' }).format(asDate(iso));
+    const weekday = (iso: string) => fmt({ weekday: 'short' }).format(asDate(iso));
+    const dayOfMonth = (iso: string) => fmt({ day: 'numeric' }).format(asDate(iso));
+    const relative = (iso: string) => (iso === today ? 'Today' : iso === tomorrow ? 'Tomorrow' : shortDate(iso));
+    // As written in the chat: "today", "tomorrow", "on Tuesday 23 December".
+    const spoken = (iso: string) => (iso === today ? 'today' : iso === tomorrow ? 'tomorrow' : `on ${longDate(iso)}`);
 
-    let tab: 'today' | 'all' = 'today';
-    let picked = ''; // a day chosen in Meet the Team; '' = the whole team
+    return { today, tomorrow, first, days, onDay, longDate, weekday, dayOfMonth, relative, spoken };
+  }
 
-    // Day chips: "All" then the next 14 days.
-    const chips = ['', ...fortnight].map((iso) => {
+  /** "Book with <name>" for one day: the chat message (or the form) gets her name and that day. */
+  function setBooking(card: HTMLElement, day: string, clock: Clock) {
+    const button = card.querySelector<HTMLElement>('[data-book]');
+    if (!button) return;
+    const name = button.dataset.book ?? '';
+    button.hidden = !day;
+    button.dataset.bookDate = day;
+    if (day) button.dataset.chatDraft = `Hi! I'd like to book with ${name} ${clock.spoken(day)}. My preferred time: `;
+  }
+
+  /** The first section: who is on today (or tomorrow), or on a day of this week. */
+  function initToday(section: HTMLElement, clock: Clock) {
+    const $ = <T extends Element>(selector: string) => section.querySelector<T>(selector)!;
+    const controls = $<HTMLElement>('[data-team-controls]');
+    const tabs = [...section.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panel = $<HTMLElement>('#team-panel');
+    const dayBar = $<HTMLElement>('[data-team-days]');
+    const dayList = $<HTMLElement>('[data-team-day-list]');
+    const heading = $<HTMLElement>('[data-team-heading]');
+    const empty = $<HTMLElement>('[data-team-empty]');
+    const emptyText = $<HTMLElement>('[data-team-empty-text]');
+    const cards = [...section.querySelectorAll<HTMLElement>('li[data-name]')];
+    const week = clock.days(7);
+
+    let tab: 'today' | 'week' = 'today';
+    let picked = clock.first; // the day chosen in This Week
+
+    const chips = week.map((iso) => {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.dataset.day = iso;
-      if (!iso) {
-        chip.innerHTML = '<span class="chip-top">Whole</span><span class="chip-day">Team</span>';
-        chip.setAttribute('aria-label', 'The whole team');
-      } else {
-        const top = iso === today ? 'Today' : weekday.format(asDate(iso));
-        chip.innerHTML = `<span class="chip-top">${top}</span><span class="chip-day">${dayOfMonth.format(asDate(iso))}</span>`;
-        chip.setAttribute('aria-label', longDate.format(asDate(iso)));
-        if (!onDay.get(iso)?.length) chip.dataset.empty = '';
-      }
+      const top = iso === clock.today ? 'Today' : clock.weekday(iso);
+      chip.innerHTML = `<span class="chip-top">${top}</span><span class="chip-day">${clock.dayOfMonth(iso)}</span>`;
+      chip.setAttribute('aria-label', clock.longDate(iso));
+      if (!clock.onDay.get(iso)?.length) chip.dataset.empty = '';
       chip.addEventListener('click', () => {
         picked = iso;
         render();
@@ -281,67 +349,64 @@ const data = {
     });
 
     function render() {
-      const day = tab === 'today' ? first : picked;
-      const team = day ? onDay.get(day) ?? [] : null;
+      const day = tab === 'today' ? clock.first : picked;
+      const team = clock.onDay.get(day) ?? [];
 
-      tabs[0].textContent = first === today ? "Today's Team" : "Tomorrow's Team";
+      tabs[0].textContent = clock.first === clock.today ? "Today's Team" : "Tomorrow's Team";
       tabs.forEach((t) => {
         const selected = t.dataset.tab === tab;
         t.setAttribute('aria-selected', String(selected));
         t.tabIndex = selected ? 0 : -1;
       });
-      panel.setAttribute('aria-labelledby', tab === 'today' ? 'team-tab-today' : 'team-tab-all');
-      dayBar.hidden = tab !== 'all';
+      panel.setAttribute('aria-labelledby', tab === 'today' ? 'team-tab-today' : 'team-tab-week');
+      dayBar.hidden = tab !== 'week';
       chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.day === picked)));
 
-      heading.textContent = day
-        ? `${day === today ? 'Today · ' : day === addDays(today, 1) ? 'Tomorrow · ' : ''}${longDate.format(asDate(day))}`
-        : 'Our whole team';
+      const prefix = day === clock.today ? 'Today · ' : day === clock.tomorrow ? 'Tomorrow · ' : '';
+      heading.textContent = `${prefix}${clock.longDate(day)}`;
 
       for (const card of cards) {
-        const name = card.dataset.name ?? '';
-        const index = team ? team.indexOf(name) : 0;
+        const index = team.indexOf(card.dataset.name ?? '');
         card.hidden = index < 0;
-        card.style.order = team ? String(index) : '';
-
-        // The day "Book" fills in: the day shown, or (whole team) her next day in the fortnight.
-        const bookDay = day || fortnight.find((d) => onDay.get(d)?.includes(name)) || '';
-        const link = card.querySelector<HTMLAnchorElement>('[data-book-therapist]');
-        if (link) {
-          link.dataset.bookDate = bookDay;
-          link.hidden = !bookDay;
-        }
-        // Whole team only: when she is next on.
-        const nextLine = card.querySelector<HTMLElement>('[data-team-next]');
-        if (nextLine) {
-          nextLine.hidden = Boolean(day);
-          nextLine.textContent = bookDay ? `Next with us: ${relative(bookDay)}` : 'Dates to be confirmed';
-        }
+        card.style.order = String(index);
+        setBooking(card, day, clock);
       }
 
-      empty.hidden = !team || team.length > 0;
+      empty.hidden = team.length > 0;
       emptyText.textContent =
         tab === 'today'
-          ? `${first === today ? "Today's" : "Tomorrow's"} team will be confirmed shortly. Our reception will be happy to advise.`
+          ? `${clock.first === clock.today ? "Today's" : "Tomorrow's"} team will be confirmed shortly. Our reception will be happy to advise.`
           : 'The team for this day will be confirmed shortly. Our reception will be happy to advise.';
     }
 
-    function select(next: 'today' | 'all', focus = false) {
+    function select(next: 'today' | 'week', focus = false) {
       tab = next;
       render();
       if (focus) tabs.find((t) => t.dataset.tab === next)?.focus();
     }
 
-    tabs.forEach((t) => t.addEventListener('click', () => select(t.dataset.tab as 'today' | 'all')));
+    tabs.forEach((t) => t.addEventListener('click', () => select(t.dataset.tab as 'today' | 'week')));
     // Arrow keys move between the two tabs (WAI-ARIA tabs pattern).
     tabs[0].parentElement!.addEventListener('keydown', (event) => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();
-      const toAll = event.key === 'End' || (event.key !== 'Home' && tab === 'today');
-      select(toAll ? 'all' : 'today', true);
+      const toWeek = event.key === 'End' || (event.key !== 'Home' && tab === 'today');
+      select(toWeek ? 'week' : 'today', true);
     });
 
     controls.hidden = false;
     render();
+  }
+
+  /** The whole team, each with her next day with us in the next 14 days. */
+  function initTeam(section: HTMLElement, clock: Clock) {
+    const fortnight = clock.days(14);
+    for (const card of section.querySelectorAll<HTMLElement>('li[data-name]')) {
+      const name = card.dataset.name ?? '';
+      const next = fortnight.find((d) => clock.onDay.get(d)?.includes(name)) ?? '';
+      setBooking(card, next, clock);
+      const line = card.querySelector<HTMLElement>('[data-team-next]');
+      if (line) line.textContent = next ? `Next with us: ${clock.relative(next)}` : 'Dates to be confirmed';
+    }
   }
 </script>

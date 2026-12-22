@@ -1,12 +1,12 @@
 # KAMA Spa Dublin: site unificado
 
-Um único site (hoje em `kamaspanovo.vercel.app`; domínio próprio a comprar, `kamaspadublin.com`
-no briefing: ver "Domínio e SEO") para as duas unidades da KAMA Spa em Dublin:
+Um único site (em `https://www.kamaspa.vip` desde 18/12/2026; `kamaspanovo.vercel.app` mostra o
+mesmo site: ver "Domínio e SEO") para as duas unidades da KAMA Spa em Dublin:
 
 | Unidade | Rota | Perfil do Google Maps aponta para |
 | --- | --- | --- |
-| Dublin 8 · Portobello | `/dublin-8-portobello` | `https://kamaspadublin.com/dublin-8-portobello` |
-| Dublin 2 · St. Stephen's Green | `/dublin-2-stephens-green` | `https://kamaspadublin.com/dublin-2-stephens-green` |
+| Dublin 8 · Portobello | `/dublin-8-portobello` | `https://www.kamaspa.vip/dublin-8-portobello` |
+| Dublin 2 · St. Stephen's Green | `/dublin-2-stephens-green` | `https://www.kamaspa.vip/dublin-2-stephens-green` |
 
 Stack: Astro (site estático) + Tailwind CSS 4, hospedado na Vercel. Conteúdo em inglês (en-IE).
 Sem framework de cliente: o JavaScript do site é só o aviso de idade, o banner de cookies, o
@@ -36,19 +36,35 @@ Não existe central de agendamento. Cada unidade tem o próprio telefone e o pr�
 1. **Verificação de idade (+18)**: overlay em todas as páginas (não só na home), porque quem chega
    pelo Google Maps ou por anúncio cai direto na página da unidade. "No, leave" sai para o Google.
    A confirmação fica salva no navegador. O conteúdo continua no HTML, então o Google o lê.
-2. **Escolha da unidade** (`/`): dois cartões com a foto da recepção de cada unidade. `/unidades` e `/locations` redirecionam
-   para cá (vercel.json).
-3. **Página da unidade**, nesta ordem:
-   - hero com "Book Your Experience", WhatsApp e Call (números daquela unidade);
-   - filosofia ("Beyond the Ordinary.");
+2. **Escolha da unidade** (`/`): dois cartões **lado a lado, também no celular** (pedido da
+   cliente: nenhuma unidade fica "em primeiro"), com a foto da recepção, o bairro e "Sensual &
+   Tantric Massage Parlour". `/unidades` e `/locations` redirecionam para cá (vercel.json).
+3. **Página da unidade.** No cabeçalho, sempre visível: "PORTOBELLO · DUBLIN 8 — Sensual & Tantric
+   Massage Parlour" (é o H1 da página; o texto fica em `site.category`). Depois, nesta ordem
+   (pedido da cliente, 22/12/2026: quem chega já passou pela idade e pela unidade, então vai direto
+   para a reserva):
+   - **equipe do dia**: "Today's Team" e "This Week" (próximos 7 dias), com "Book with <nome>";
    - menu de tratamentos com preços ([src/data/treatments.ts](src/data/treatments.ts));
-   - terapeutas: "Today's Team" e "Meet the Team", a partir da planilha da escala (retratos
+   - "Meet the Team": todas as terapeutas com nome e o próximo dia de cada uma (retratos
      discretos, sem rosto);
+   - sobre a KAMA: filosofia ("Beyond the Ordinary.") e "The Art of Touch." com a foto da sala;
    - "Our Space": texto da cliente + fotos da recepção, das salas e do banheiro;
-   - **formulário de agendamento** (ver abaixo);
-   - FAQ / políticas ([src/data/policies.ts](src/data/policies.ts));
    - "Visit Our Spa": só o nome da rua, horários, contato e mapa (carrega só no clique);
+   - **formulário de agendamento** (ver abaixo);
+   - FAQ / políticas ([src/data/policies.ts](src/data/policies.ts)), por último;
    - link para a outra unidade, sem número.
+
+### Menu de tratamentos
+
+Textos e preços da cliente (22/12/2026), em [src/data/treatments.ts](src/data/treatments.ts). O
+que ela escreveu entre [colchetes] aparece menor, em itálico e em terracota: o bloco "Personal
+Preferences & Intimate Touch" (uma vez só, no topo do menu) e a nota de cada tratamento. Cada
+tratamento tem link próprio para a recepção mandar (`#treatment-japanese-nuru`, por exemplo).
+
+**Regra fixa:** o site nunca diz quais atos sexuais ou genitais estão incluídos no preço. Na
+Irlanda é crime anunciar um serviço de forma que indique prostituição (Criminal Justice (Public
+Order) Act 1994, seção 23). A frase da cliente que fazia isso foi retirada; esses detalhes são
+conversados pessoalmente com a terapeuta.
 
 > Nota: o briefing listava o seletor em `/unidades`. Ele ficou em `/` (com o aviso de idade por
 > cima) para a home ter conteúdo indexável e a pessoa chegar à escolha sem carregar outra página.
@@ -70,11 +86,12 @@ escolhido. Sem escala, o passo fica escondido.
 
 A cliente monta a escala numa planilha Google, e o site mostra:
 
-- **Today's Team** (aba que abre primeiro): quem trabalha hoje. Depois do último horário que
-  ainda dá para marcar, vira "Tomorrow's Team".
-- **Meet the Team**: a equipe toda, com "Next with us: …" em cada uma. Uma faixa com os próximos
-  14 dias mostra quem trabalha no dia tocado.
-- **Book with <nome>**: preenche no formulário a terapeuta e o dia dela.
+- **Today's Team** (topo da página, aba que abre primeiro): quem trabalha hoje. Depois do último
+  horário que ainda dá para marcar, vira "Tomorrow's Team".
+- **This Week** (a outra aba): os próximos 7 dias; tocando num dia, aparece quem trabalha nele.
+- **Meet the Team** (mais abaixo): a equipe toda, com "Next with us: …" (próximos 14 dias).
+- **Book with <nome>**: abre o chat da unidade com a mensagem já escrita ("Hi! I'd like to book
+  with Duda today. My preferred time: "), só falta o horário. Sem chat, preenche o formulário.
 - **Dia sem escala:** aparece "will be confirmed shortly", com o botão de agendar. Nunca uma
   escala vencida ou inventada.
 
@@ -153,9 +170,16 @@ ela chega com `· D8` ou `· D2` no nome.
 
 | Situação | O que aparece |
 | --- | --- |
-| Com o Website ID | Chat é o botão flutuante. No celular ele pulsa com a mensagem "Book by chat", e a barra de baixo fica só com Book e Call; a mensagem e o pulso param quando a pessoa fecha no × ou abre o chat, e somem enquanto o formulário está na tela. O WhatsApp continua no hero, no formulário e em "Visit" (no computador, também no topo) |
+| Com o Website ID | Celular: barra de baixo com **Chat** (verde) e **Call us** (dourado), e o WhatsApp só como um ícone pequeno no canto. Em todas as telas, o botão redondo dourado **"Easybook"** pulsa o tempo todo; o × pequeno só para o pulso (acessibilidade), o botão continua. "Book with <nome>" e "Book this treatment" também abrem o chat, com a mensagem já escrita. O WhatsApp continua no formulário e em "Visit" (no computador, também no topo) |
 | Sem o ID, no `npm run dev` | Botões em modo de demonstração, sem conectar |
 | Sem o ID, no site publicado | Sem chat; o WhatsApp volta para o botão flutuante e a barra |
+
+**Mensagem automática** (pedido da cliente): depois do nome e telefone, o chat abre com a
+recepção dizendo "Hi Maria! You're chatting with KAMA Spa Portobello (Dublin 8). Which day and
+time would you like to book? If you have a therapist in mind, let us know too." Apesar de o Crisp
+chamar esse recurso (`message:show`) de "local", ele guarda a mensagem na conversa (testado em
+22/12/2026). Por isso ela aparece uma vez só por conversa e por unidade, e não aparece no meio de
+uma conversa (quem escreveu nas últimas 12 horas).
 
 Nada do Crisp carrega antes do clique em "Chat", para não pesar na página nem gravar cookies. A
 exceção é quem já mandou mensagem nos últimos 7 dias: o chat carrega em silêncio para a resposta
@@ -168,7 +192,8 @@ Definida pela cliente: Midnight Navy `#142536`, Terracotta `#B7795D`, Antique Go
 Warm Ivory `#F1E9DC`, Dark Cocoa `#342B25`. Títulos em Cormorant Garamond, texto em Montserrat
 (ambas auto-hospedadas via Fontsource, sem Google Fonts). Tokens em
 [src/styles/global.css](src/styles/global.css). O verde do WhatsApp é a única cor fora da paleta,
-de propósito, porque é reconhecido na hora.
+de propósito, porque é reconhecido na hora. Desde 22/12/2026 ele também é a cor do botão Chat da
+barra do celular, a pedido da cliente, para puxar as reservas para o chat.
 
 As fontes são declaradas em [src/components/Fonts.astro](src/components/Fonts.astro): só o
 subconjunto latino (cobre inglês, as vogais acentuadas do irlandês e o €), com as duas fontes da
@@ -241,25 +266,32 @@ Eventos enviados ao `dataLayer`:
 | `chat_click_d8` / `chat_click_d2` | abriu o chat |
 | `chat_message_d8` / `chat_message_d2` | mandou a primeira mensagem no chat naquela visita (nunca o texto) |
 | `select_location` | clique num cartão de unidade (parâmetro `location_id`) |
-| `book_therapist` | clique em "Book with <nome>" na seção de terapeutas |
+| `book_therapist` | clique em "Book with <nome>" (no topo ou em "Meet the Team") |
+| `book_treatment` | clique em "Book this treatment" no menu (abre o chat) |
+| `book_team_empty` | clique em "Book by chat" num dia ainda sem equipe |
 | `age_confirmed` | confirmou +18 |
 
-Todos levam `location_id` e `placement` (`hero`, `header`, `booking_form`, `sticky_mobile`,
-`floating_desktop`, `floating_mobile`, `visit_section`, `visit_number`, `chat_fallback`, `live_chat`, `team`, `other_spa`), para
+Todos levam `location_id` e `placement` (`header`, `booking_form`, `sticky_mobile`,
+`floating_desktop`, `floating_mobile` (os dois "Easybook"), `visit_section`, `visit_number`,
+`chat_fallback`, `live_chat`, `team_today`, `team`, `treatment_menu`, `other_spa`), para
 saber qual botão converte. No GTM: um trigger "Custom Event" por evento → tag de evento GA4 e tag de conversão do Google Ads.
 
 Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa aceitar o banner.
 
 ## Pendências (dados da cliente)
 
-- [ ] **D2**: nome da rua, horários, menu/preços e texto do espaço (hoje copiados/adaptados do D8;
-      o build avisa)
+- [ ] **D2**: nome da rua, horários e texto do espaço (hoje copiados/adaptados do D8; o build
+      avisa). Os preços novos de 22/12 valem para as duas unidades? Hoje sim
+- [ ] **Relaxing Massage**: a cliente mandou o preço, mas não o texto (o atual é provisório, nosso)
+- [ ] Hot Stone e Full Body Renewal: continuam €150 / €170? (não vieram na lista nova)
+- [ ] FAQ: a cliente vai reescrever as respostas
 - [ ] Bruna e Zara não estão na quinzena de 14 a 27/12: continuam na equipe?
 - [ ] Natal: o D8 fecha no dia 25/12? Hoje o site oferece horário e mostra "a confirmar"
-- [ ] Fotos discretas das terapeutas (`src/assets/photos/team/`)
+- [ ] Fotos discretas das terapeutas (`src/assets/photos/team/`): agora são a primeira coisa da
+      página da unidade; até chegarem, aparecem silhuetas
 - [ ] Foto do banheiro do D8
 - [ ] Arquivo do logo (hoje o logo é texto na fonte da marca)
-- [ ] Domínio: `kamaspadublin.com` (PDF) ou `kamaspa.ie` (conversa da cliente no ChatGPT)
+- [ ] Perfis do Google (Maps) das duas unidades apontando para `www.kamaspa.vip`
 - [ ] Cookies de anúncio: a cliente falou em evitar; o briefing pede conversões do Google Ads.
       Hoje só carregam com consentimento.
 - [ ] Nome jurídico e e-mail para a política de privacidade
@@ -270,7 +302,7 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
 Coloque o arquivo original (JPEG ou PNG, de 1200 a 2000 px no maior lado) em
 `src/assets/photos/<d8|d2>/` e aponte para ele em [src/data/locations.ts](src/data/locations.ts):
 
-- `photo`: topo da página da unidade (recortada em 4:5);
+- `photo`: "The Art of Touch.", na parte "sobre a KAMA" da página da unidade (recortada em 4:5);
 - `pickerPhoto`: cartão da escolha de unidade (16:9), hoje a recepção (pedido da cliente).
   Sem ela, o cartão usa `photo`;
 - `space`: galeria "Our Space", com `caption` (Reception, Treatment room, Shower room) e `alt`.
@@ -302,20 +334,21 @@ define URLs limpas sem barra no final, os redirects e headers básicos.
 
 O endereço usado no canonical, no sitemap, no `robots.txt`, na imagem de prévia de link e nos dados
 estruturados vem da Vercel (`VERCEL_PROJECT_PRODUCTION_URL`, em
-[astro.config.mjs](astro.config.mjs)). Hoje é `kamaspanovo.vercel.app`. `SITE_URL` força outro
+[astro.config.mjs](astro.config.mjs)). Hoje é `www.kamaspa.vip`. `SITE_URL` força outro
 endereço. Isso precisa ser o domínio que de fato abre o site: se apontar para um domínio que não
 existe, o Google e o WhatsApp seguem um link morto, e a imagem da prévia some.
 
-Quando o domínio próprio for comprado:
+O domínio `kamaspa.vip` foi ligado em 18/12/2026 (`kamaspa.vip` e `http` redirecionam para
+`https://www.kamaspa.vip`). Passos, com o que já foi feito:
 
-1. Adicionar o domínio ao projeto na Vercel (Settings → Domains) e configurar o DNS.
-2. Fazer um deploy novo: o canonical, o sitemap e as prévias passam sozinhos para o domínio.
+1. ✅ Adicionar o domínio ao projeto na Vercel (Settings → Domains) e configurar o DNS.
+2. ✅ Fazer um deploy novo: o canonical, o sitemap e as prévias passam sozinhos para o domínio.
 3. Redirecionar `kamaspanovo.vercel.app` para o domínio (301), para não haver dois endereços no
    Google.
 4. Atualizar o campo "Site" de cada Perfil da Empresa no Google para a página da unidade no
    domínio novo.
 5. Cadastrar o domínio no Google Search Console e enviar `/sitemap-index.xml`.
 
-Cada página tem título e descrição próprios, H1 com o lugar ("Portobello · Dublin 8 / The Art of
-Touch."), dados estruturados `DaySpa` (telefone da unidade, só o nome da rua, horários e formas de
+Cada página tem título e descrição próprios, H1 com o lugar ("Portobello · Dublin 8 — Sensual &
+Tantric Massage Parlour", no cabeçalho), dados estruturados `DaySpa` (telefone da unidade, só o nome da rua, horários e formas de
 pagamento) e a página 404 sai com `noindex`.

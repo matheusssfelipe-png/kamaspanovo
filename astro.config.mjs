@@ -7,15 +7,15 @@ import sitemap from '@astrojs/sitemap';
 /**
  * The address in canonical links, the sitemap, robots.txt, link previews and structured data.
  * It must be the domain that really serves the site, or Google and WhatsApp follow dead links.
- * On Vercel it is the project's production domain: kamaspanovo.vercel.app today, and the custom
- * domain (kamaspadublin.com in the brief, still to be bought) as soon as it is added to the
- * project. SITE_URL overrides it. Each Google Business Profile links to its own spa page on it.
+ * On Vercel it is the project's production domain: www.kamaspa.vip since 18 Dec 2026. Local
+ * builds use the same. SITE_URL overrides it. Each Google Business Profile links to its own spa
+ * page on it.
  */
 const site =
   process.env.SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : 'https://kamaspanovo.vercel.app');
+    : 'https://www.kamaspa.vip');
 
 // https://astro.build/config
 export default defineConfig({

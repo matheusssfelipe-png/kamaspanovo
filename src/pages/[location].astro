@@ -1,7 +1,7 @@
 ---
 /**
- * Steps 3 and 4 of the brief: one page per spa, following the client's home
- * page plan (hero, philosophy, treatments, therapists, the spa, booking, FAQ, visit).
+ * Steps 3 and 4 of the brief: one page per spa. Order (client, 22 Dec 2026): today's team,
+ * treatments, the whole team, about KAMA, the space, visit, booking form, FAQ.
  *   /dublin-8-portobello       (Google Business Profile of Dublin 8 links here)
  *   /dublin-2-stephens-green   (Google Business Profile of Dublin 2 links here)
  */
@@ -9,7 +9,6 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import BookingForm from '../components/BookingForm.astro';
-import ContactActions from '../components/ContactActions.astro';
 import Faq from '../components/Faq.astro';
 import Photo from '../components/Photo.astro';
 import SiteFooter from '../components/SiteFooter.astro';
@@ -82,7 +81,7 @@ const jsonLd = isPlaceholder(location.phone.e164)
 <BaseLayout
   title={`${location.name} | Boutique Massage Spa in ${location.district}`}
   description={`${location.tagline} The Art of Touch. Book directly with our ${location.area} reception.`}
-  bodyClass="bg-navy-950 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0"
+  bodyClass="bg-navy-950 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"
   image={previewImage}
 >
   {jsonLd && <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
@@ -90,45 +89,20 @@ const jsonLd = isPlaceholder(location.phone.e164)
   <SiteHeader location={location} />
 
   <main>
-    <!-- Hero -->
-    <section class="on-dark bg-navy-900 text-ivory-100">
-      <div class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-16 md:grid-cols-[7fr_5fr] md:gap-14 md:px-8 md:pt-20 md:pb-28">
-        <div>
-          <!-- The place is part of the H1 (search: "massage Portobello", "Dublin 8"); it looks as before. -->
-          <h1>
-            <span class="eyebrow block font-sans leading-normal">{location.area} · {location.district}</span>
-            <span class="mt-5 block text-6xl tracking-[-0.01em] md:text-8xl">{site.tagline}</span>
-          </h1>
-          <p class="mt-5 font-display text-2xl text-gold-300 italic md:text-3xl">{site.subline}</p>
-          <p class="mt-6 max-w-md leading-relaxed text-ivory-200">
-            An exclusive sanctuary where the art of massage meets refined comfort, tranquillity and
-            sensory well-being.
-          </p>
+    <!--
+      Order asked by the client (22 Dec 2026): the visitor has already passed the age gate and
+      picked a spa, so the page opens on who is working today, to book straight away. The H1
+      (spa and what it is) is in the header, always in view.
+    -->
+    <TherapistGallery location={location} variant="today" />
+    <TreatmentMenu location={location} />
+    {location.schedule.length > 0 && <TherapistGallery location={location} variant="team" />}
 
-          <ContactActions location={location} placement="hero" class="mt-10" />
-
-          <p class="mt-6 max-w-md text-xs leading-relaxed text-mist">
-            You are booking at <span class="text-ivory-100">{location.name} ({location.district})</span>.
-            These buttons go straight to this spa's own reception.
-          </p>
-        </div>
-
-        <Photo
-          src={location.photo?.src}
-          position={location.photo?.position}
-          alt={`Treatment room at ${location.name}`}
-          placeholder={`Photo: ${location.area}`}
-          sizes="(min-width: 1152px) 430px, (min-width: 768px) 40vw, 100vw"
-          priority
-        />
-      </div>
-    </section>
-
-    <!-- The KAMA philosophy -->
-    <section class="bg-ivory-100">
+    <!-- About KAMA: the philosophy, then the art of touch -->
+    <section id="about" class="defer-render bg-ivory-100" aria-labelledby="about-title">
       <div class="mx-auto max-w-3xl px-5 py-16 text-center md:px-8 md:py-24">
         <p class="eyebrow">The KAMA Philosophy</p>
-        <h2 class="mt-4 text-5xl text-navy-900 md:text-6xl">Beyond the Ordinary.</h2>
+        <h2 id="about-title" class="mt-4 text-5xl text-navy-900 md:text-6xl">Beyond the Ordinary.</h2>
         <span class="rule mx-auto mt-8"></span>
         <p class="mt-8 font-display text-2xl text-cocoa-900 italic">
           At KAMA Spa, we believe that true relaxation is an art.
@@ -145,15 +119,35 @@ const jsonLd = isPlaceholder(location.phone.e164)
       </div>
     </section>
 
-    <TreatmentMenu location={location} />
-    <TherapistGallery location={location} />
+    <section class="on-dark defer-render bg-navy-900 text-ivory-100" aria-labelledby="art-title">
+      <div class="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-[7fr_5fr] md:gap-14 md:px-8 md:py-24">
+        <div>
+          <p class="eyebrow">{location.area} · {location.district}</p>
+          <h2 id="art-title" class="mt-5 text-6xl tracking-[-0.01em] md:text-8xl">{site.tagline}</h2>
+          <p class="mt-5 font-display text-2xl text-gold-300 italic md:text-3xl">{site.subline}</p>
+          <p class="mt-6 max-w-md leading-relaxed text-ivory-200">
+            An exclusive sanctuary where the art of massage meets refined comfort, tranquillity and
+            sensory well-being.
+          </p>
+        </div>
+
+        <Photo
+          src={location.photo?.src}
+          position={location.photo?.position}
+          alt={`Treatment room at ${location.name}`}
+          placeholder={`Photo: ${location.area}`}
+          sizes="(min-width: 1152px) 430px, (min-width: 768px) 40vw, 100vw"
+        />
+      </div>
+    </section>
+
     <TheSpa location={location} />
+    <VisitInfo location={location} />
     <BookingForm location={location} />
     <Faq location={location} />
-    <VisitInfo location={location} />
 
-    <!-- Other spa: link to its page, never its number -->
-    <section class="bg-ivory-50 pb-16 md:pb-24">
+    <!-- Other spa: link to its page, never its number (continues the FAQ's background) -->
+    <section class="bg-ivory-100 pb-16 md:pb-24">
       <div class="mx-auto max-w-6xl px-5 md:px-8">
         <a
           href={`/${other.slug}`}

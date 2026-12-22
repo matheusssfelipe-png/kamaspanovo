@@ -1,14 +1,15 @@
 ---
 /**
- * Always-visible contact for the current spa.
+ * Always-visible contact for the current spa (client's layout of 22 Dec 2026).
  *
- * With live chat (client's request), the chat takes the main place:
- *   Mobile:  bottom bar with Book / Call, and a pulsing round chat button above it with a
- *            "Book by chat" message. WhatsApp stays in the hero, the booking form and "Visit".
- *            The pulse and the message stop for good when the visitor closes the message or
- *            opens the chat, and step aside while the booking form is on screen.
- *   Desktop: floating "Chat with us" button; WhatsApp moves to the header.
- * While a spa has no chat connected, WhatsApp keeps both places, as first approved.
+ * With live chat:
+ *   Mobile:  bottom bar with two big buttons, Chat (green) and Call us (gold), and a small,
+ *            discreet WhatsApp icon in the corner.
+ *   Both:    the floating gold "Easybook" button, pulsing on every screen to invite booking by
+ *            chat (mobile: above the bar; desktop: bottom right). Its small × only stops the
+ *            animation (accessibility: moving content needs a way to pause); the button stays.
+ *            Visitors who ask their device for reduced motion never see it pulse.
+ * While a spa has no chat connected, WhatsApp takes the chat's places, as first approved.
  */
 import type { Location } from '../data/locations';
 import { chatMode, telHref, trackingEvent, whatsappHref } from '../lib/contact';
@@ -26,19 +27,35 @@ const chatEvent = trackingEvent('chat', location);
 const hasChat = chatMode(location) !== 'off';
 const badge =
   'absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-terracotta-700 text-[0.7rem] font-semibold tracking-normal text-ivory-50';
+
+// One Easybook button per screen size, so analytics can tell them apart.
+const easybooks = [
+  { placement: 'floating_mobile', position: 'right-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:hidden' },
+  { placement: 'floating_desktop', position: 'right-6 bottom-6 hidden md:block' },
+];
 ---
 
 <!-- Mobile: bottom bar -->
 <div
   class="on-dark fixed inset-x-0 bottom-0 z-40 border-t border-gold-400/20 bg-navy-950 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
 >
-  <p class="mb-2 text-center text-[0.7rem] font-medium tracking-[0.18em] text-mist uppercase">
-    {location.area} · {location.district}
-  </p>
-  <div class:list={['grid gap-2', hasChat ? 'grid-cols-2' : 'grid-cols-[1fr_1fr_auto]']}>
-    <a href="#book" class="btn btn-gold min-h-12 px-2 tracking-[0.12em]">Book</a>
+  <div class:list={['grid gap-2', hasChat ? 'grid-cols-[1fr_1fr_auto]' : 'grid-cols-2']}>
     {
-      !hasChat && (
+      hasChat ? (
+        <button
+          type="button"
+          class="btn btn-chat relative min-h-12 px-2 tracking-[0.12em]"
+          aria-label={`Chat with ${location.name}`}
+          data-chat-open
+          data-track={chatEvent}
+          data-location={location.id}
+          data-placement="sticky_mobile"
+        >
+          <Icon name="chat" class="size-5" />
+          Chat
+          <span class={badge} data-chat-badge hidden />
+        </button>
+      ) : (
         <a
           href={wa}
           target="_blank"
@@ -56,75 +73,71 @@ const badge =
     }
     <a
       href={telHref(location)}
-      class:list={['btn btn-line min-h-12 tracking-[0.12em] text-ivory-100', hasChat ? 'px-2' : 'px-4']}
+      class="btn btn-gold min-h-12 px-2 tracking-[0.12em]"
       aria-label={`Call ${location.name} on ${location.phone.display}`}
       data-track={trackingEvent('call', location)}
       data-location={location.id}
       data-placement="sticky_mobile"
     >
       <Icon name="phone" class="size-5" />
-      {hasChat && 'Call'}
+      Call us
     </a>
+    {
+      hasChat && (
+        <a
+          href={wa}
+          target="_blank"
+          rel="noopener"
+          class="flex size-12 items-center justify-center text-mist transition-colors hover:text-ivory-100"
+          aria-label={`WhatsApp ${location.name}`}
+          data-track={waEvent}
+          data-location={location.id}
+          data-placement="sticky_mobile"
+        >
+          <Icon name="whatsapp" class="size-6" />
+        </a>
+      )
+    }
   </div>
 </div>
 
-<!-- Mobile: floating chat button with its message -->
+<!-- Floating Easybook button (mobile and desktop) -->
 {
-  hasChat && (
-    <div
-      class="chat-launcher chat-nudge fixed right-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-40 md:hidden"
-      data-chat-nudge
-    >
-      <button
-        type="button"
-        class="flex cursor-pointer items-center gap-3"
-        aria-label={`Book by chat with ${location.name}`}
-        data-chat-open
-        data-track={chatEvent}
-        data-location={location.id}
-        data-placement="floating_mobile"
-      >
-        <span class="nudge-message flex h-10 items-center border border-gold-400 bg-ivory-50 pr-3.5 pl-9 text-[0.8rem] font-semibold tracking-[0.04em] whitespace-nowrap text-navy-900 shadow-lg shadow-black/25">
-          Book by chat
-        </span>
-        <span class="nudge-button relative flex size-14 items-center justify-center rounded-full bg-gold-400 text-navy-900 shadow-xl shadow-black/30">
-          <Icon name="chat" class="size-7" />
-          <span class={badge} data-chat-badge hidden />
-        </span>
-      </button>
-      <button
-        type="button"
-        class="nudge-close absolute top-2 left-0 flex h-10 w-9 cursor-pointer items-center justify-center text-lg text-navy-900/70"
-        aria-label="Hide this message"
-        data-chat-nudge-close
-      >
-        ×
-      </button>
-    </div>
-  )
+  hasChat &&
+    easybooks.map(({ placement, position }) => (
+      <div class={`chat-launcher chat-nudge fixed z-40 ${position}`} data-chat-nudge>
+        <button
+          type="button"
+          class="flex cursor-pointer items-center gap-3"
+          aria-label={`Easybook: book by chat with ${location.name}`}
+          data-chat-open
+          data-track={chatEvent}
+          data-location={location.id}
+          data-placement={placement}
+        >
+          <span class="nudge-message flex h-10 items-center border border-gold-400 bg-ivory-50 pr-3.5 pl-9 text-[0.8rem] font-semibold tracking-[0.14em] whitespace-nowrap text-navy-900 uppercase shadow-lg shadow-black/25">
+            Easybook
+          </span>
+          <span class="nudge-button relative flex size-14 items-center justify-center rounded-full bg-gold-400 text-navy-900 shadow-xl shadow-black/30">
+            <Icon name="chat" class="size-7" />
+            <span class={badge} data-chat-badge hidden />
+          </span>
+        </button>
+        <button
+          type="button"
+          class="nudge-close absolute top-2 left-0 flex h-10 w-9 cursor-pointer items-center justify-center text-lg text-navy-900/60 hover:text-navy-900"
+          aria-label="Stop the animation"
+          data-chat-nudge-close
+        >
+          ×
+        </button>
+      </div>
+    ))
 }
 
-<!-- Desktop: floating round button -->
+<!-- Desktop without chat: floating WhatsApp button -->
 {
-  hasChat ? (
-    <button
-      type="button"
-      class="chat-launcher group fixed right-6 bottom-6 z-40 hidden cursor-pointer items-center gap-3 md:flex"
-      aria-label={`Chat with ${location.name}`}
-      data-chat-open
-      data-track={chatEvent}
-      data-location={location.id}
-      data-placement="floating_desktop"
-    >
-      <span class="hidden bg-navy-900 px-3 py-1.5 text-[0.7rem] font-semibold tracking-[0.16em] text-ivory-100 uppercase shadow-lg lg:block">
-        Chat with us
-      </span>
-      <span class="relative flex size-14 items-center justify-center rounded-full bg-gold-400 text-navy-900 shadow-xl shadow-black/30 transition-transform group-hover:scale-105">
-        <Icon name="chat" class="size-7" />
-        <span class={badge} data-chat-badge hidden />
-      </span>
-    </button>
-  ) : (
+  !hasChat && (
     <a
       href={wa}
       target="_blank"
@@ -165,9 +178,12 @@ const badge =
     transform: translateY(-50%) rotate(45deg);
   }
 
-  /* Closed, or the booking form is on screen: only the round button, standing still. */
-  .chat-nudge:is(.is-calm, .is-booking) :is(.nudge-message, .nudge-close) {
+  /* After the ×: the button and its "Easybook" label stay, standing still. */
+  .chat-nudge.is-calm .nudge-close {
     visibility: hidden;
+  }
+  .chat-nudge.is-calm .nudge-message {
+    padding-left: 0.875rem;
   }
 
   /* Pulse: transform and opacity only, so it costs nothing on a phone. */
@@ -184,9 +200,18 @@ const badge =
     .nudge-button {
       animation: nudge-beat 1.8s ease-in-out infinite;
     }
-    .chat-nudge:is(.is-calm, .is-booking) .nudge-button,
-    .chat-nudge:is(.is-calm, .is-booking) .nudge-button::before {
+    .chat-nudge.is-calm .nudge-button,
+    .chat-nudge.is-calm .nudge-button::before {
       animation: none;
+    }
+  }
+  /* Nothing moves for these visitors, so there is nothing to stop. */
+  @media (prefers-reduced-motion: reduce) {
+    .nudge-close {
+      display: none;
+    }
+    .nudge-message {
+      padding-left: 0.875rem;
     }
   }
   @keyframes nudge-ring {
@@ -213,23 +238,12 @@ const badge =
 </style>
 
 <script>
-  const nudge = document.querySelector<HTMLElement>('[data-chat-nudge]');
-  if (nudge) {
-    const launcher = nudge.querySelector<HTMLElement>('[data-chat-open]')!;
-    const calm = () => nudge.classList.add('is-calm');
-    launcher.addEventListener('click', calm);
+  // The × stops the pulse on every Easybook button of the page (mobile and desktop).
+  const nudges = document.querySelectorAll<HTMLElement>('[data-chat-nudge]');
+  nudges.forEach((nudge) =>
     nudge.querySelector('[data-chat-nudge-close]')!.addEventListener('click', () => {
-      calm();
-      launcher.focus({ preventScroll: true }); // the close button has just gone
-    });
-
-    // Someone filling in the form is already booking: do not cover it or distract.
-    const booking = document.querySelector('#book');
-    if (booking) {
-      // The margins leave out a sliver of the form still behind the header or just peeking in.
-      new IntersectionObserver(([entry]) => nudge.classList.toggle('is-booking', entry.isIntersecting), {
-        rootMargin: '-20% 0px',
-      }).observe(booking);
-    }
-  }
+      nudges.forEach((n) => n.classList.add('is-calm'));
+      nudge.querySelector<HTMLElement>('[data-chat-open]')!.focus({ preventScroll: true }); // the × has just gone
+    }),
+  );
 </script>

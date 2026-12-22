@@ -9,8 +9,15 @@
  * the page. The one exception is a visitor who already sent a message in the last
  * days: the chat then loads quietly, so the reply shows up as a badge.
  *
- * Any element with [data-chat-open] opens it. If Crisp cannot load (ad blockers),
- * the visitor is offered this same spa's WhatsApp instead.
+ * Any element with [data-chat-open] opens it. One with [data-chat-draft] ("Book with Duda",
+ * "Book this treatment") also writes that text into the visitor's message box, ready to send.
+ * If Crisp cannot load (ad blockers), the visitor is offered this same spa's WhatsApp instead,
+ * with the same text.
+ *
+ * When the chat opens, reception "greets" the visitor (client's request): which spa they are
+ * talking to, and which day and time they would like (Crisp message:show). Crisp keeps that
+ * message in the conversation, so it is shown once per Crisp session and spa, never in the
+ * middle of a conversation, and only after the visitor has given a name and phone number.
  *
  * Before the first message, the visitor gives a name and phone number (client's
  * request: reception sees who is writing, not "Visitor 4"). They go straight to
@@ -29,13 +36,14 @@ const { location } = Astro.props;
 ---
 
 <div
-  class="chat-panel on-dark fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-50 border border-gold-400/40 bg-navy-900 p-5 pr-12 text-ivory-100 shadow-2xl md:inset-x-auto md:right-6 md:bottom-28 md:w-80"
+  class="chat-panel on-dark fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 border border-gold-400/40 bg-navy-900 p-5 pr-12 text-ivory-100 shadow-2xl md:inset-x-auto md:right-6 md:bottom-28 md:w-80"
   data-chat
   data-mode={chatMode(location)}
   data-website={location.chat.websiteId}
   data-id={location.id}
   data-slug={location.slug}
   data-name={location.name}
+  data-district={location.district}
   hidden
 >
   <p class="text-sm leading-relaxed text-ivory-200" role="status" data-chat-text></p>
@@ -107,8 +115,8 @@ const { location } = Astro.props;
    * vh first for old browsers, dvh (the height actually visible) where supported.
    */
   .chat-panel {
-    max-height: calc(100vh - 7.25rem - env(safe-area-inset-bottom));
-    max-height: calc(100dvh - 7.25rem - env(safe-area-inset-bottom));
+    max-height: calc(100vh - 5.75rem - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 5.75rem - env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -142,14 +150,17 @@ const { location } = Astro.props;
 
   const LOAD_TIMEOUT = 12_000;
   const REPLY_WINDOW = 7 * 24 * 60 * 60 * 1000;
+  // Someone who wrote in the last hours is mid-conversation: no new greeting.
+  const GREETING_GAP = 12 * 60 * 60 * 1000;
 
   const panel = document.querySelector<HTMLElement>('[data-chat]');
   if (panel) init(panel);
 
   function init(panel: HTMLElement) {
-    const { mode, website = '', id = '', slug = '', name = '' } = panel.dataset;
+    const { mode, website = '', id = '', slug = '', name = '', district = '' } = panel.dataset;
     const text = panel.querySelector<HTMLElement>('[data-chat-text]')!;
-    const fallback = panel.querySelector<HTMLElement>('[data-chat-fallback]')!;
+    const fallback = panel.querySelector<HTMLAnchorElement>('[data-chat-fallback]')!;
+    const fallbackHref = fallback.href;
     const form = panel.querySelector<HTMLFormElement>('[data-chat-form]')!;
     const formError = form.querySelector<HTMLElement>('[data-chat-error]')!;
     const launchers = document.querySelectorAll<HTMLElement>('[data-chat-open]');
@@ -165,6 +176,8 @@ const { location } = Astro.props;
     let wanted = false;
     let opened = false;
     let messageTracked = false;
+    let draft = ''; // text from the button that opened the chat
+    let pendingDraft = ''; // waits for the chatbox to be open: Crisp ignores it before
 
     const say = (message: string, offerWhatsApp = false) => {
       panel.hidden = false;
@@ -172,6 +185,11 @@ const { location } = Astro.props;
       text.hidden = false;
       fallback.hidden = !offerWhatsApp;
       text.textContent = message;
+      if (offerWhatsApp && draft) {
+        const url = new URL(fallbackHref);
+        url.searchParams.set('text', draft.trim());
+        fallback.href = url.href;
+      }
     };
 
     const showForm = () => {
@@ -221,9 +239,11 @@ const { location } = Astro.props;
       } catch {}
     };
 
-    const ownLabels = new Map([...launchers].map((l) => [l, l.getAttribute('aria-label') ?? `Chat with ${name}`]));
+    // Unread replies show on the chat buttons that carry a badge (Chat, Easybook).
+    const badged = [...launchers].filter((l) => l.querySelector('[data-chat-badge]'));
+    const ownLabels = new Map(badged.map((l) => [l, l.getAttribute('aria-label') ?? `Chat with ${name}`]));
     const setUnread = (count: number) => {
-      launchers.forEach((launcher) => {
+      badged.forEach((launcher) => {
         const label = ownLabels.get(launcher)!;
         const badge = launcher.querySelector<HTMLElement>('[data-chat-badge]');
         if (badge) {
@@ -236,9 +256,53 @@ const { location } = Astro.props;
 
     const refreshUnread = () => setUnread(opened ? 0 : Number(w.$crisp?.get?.('chat:unread:count') ?? 0));
 
-    const reveal = () => {
+    const lastSent = () => {
+      try {
+        return Number(localStorage.getItem(storageKey) ?? 0);
+      } catch {
+        return 0;
+      }
+    };
+
+    // "Hi Maria! You're chatting with KAMA Spa Portobello (Dublin 8). Which day and time…"
+    const greetedKey = `kama-greeted-${website}-${id}`;
+    const greet = (visitor: string) => {
+      if (Date.now() - lastSent() < GREETING_GAP) return;
+      let session = '';
+      try {
+        session = String(w.$crisp?.get?.('session:identifier') ?? '');
+        if (!session || localStorage.getItem(greetedKey) === session) return;
+        localStorage.setItem(greetedKey, session);
+      } catch {
+        return;
+      }
+      let who = visitor;
+      if (!who) {
+        try {
+          who = String(w.$crisp?.get?.('user:nickname') ?? '');
+        } catch {}
+      }
+      const first = who.replace(/ · D\d+$/, '').trim().split(/\s+/)[0] ?? '';
+      const hello = first && !/^visitor/i.test(first) ? `Hi ${first}!` : 'Hi!';
+      w.$crisp!.push([
+        'do',
+        'message:show',
+        ['text', `${hello} You're chatting with ${name} (${district}). Which day and time would you like to book? If you have a therapist in mind, let us know too.`],
+      ]);
+    };
+
+    const fillDraft = () => {
+      if (!pendingDraft) return;
+      w.$crisp!.push(['set', 'message:text', [pendingDraft]]);
+      pendingDraft = '';
+    };
+
+    const reveal = (visitor = '') => {
+      pendingDraft = draft;
       w.$crisp!.push(['do', 'chat:show']);
       w.$crisp!.push(['do', 'chat:open']);
+      greet(visitor);
+      if (opened) fillDraft(); // already open (desktop): no "opened" event will come
     };
 
     const fail = () => {
@@ -272,6 +336,7 @@ const { location } = Astro.props;
         panel.hidden = true;
         document.documentElement.classList.add('chat-open');
         setUnread(0);
+        setTimeout(fillDraft, 300); // the message box appears with the opening animation
       }]);
       crisp.push(['on', 'chat:closed', () => {
         opened = false;
@@ -300,6 +365,7 @@ const { location } = Astro.props;
 
     launchers.forEach((launcher) =>
       launcher.addEventListener('click', () => {
+        draft = launcher.dataset.chatDraft ?? '';
         if (mode === 'preview') {
           say('Preview: the chat opens here once this spa’s Crisp account is connected.');
           return;
@@ -328,7 +394,7 @@ const { location } = Astro.props;
       w.$crisp!.push(['set', 'user:nickname', [tagged(visitor)]]);
       w.$crisp!.push(['set', 'user:phone', [phone]]);
       form.reset();
-      reveal();
+      reveal(visitor);
     });
 
     panel.querySelector('[data-chat-dismiss]')!.addEventListener('click', () => {

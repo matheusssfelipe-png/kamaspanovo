@@ -1,13 +1,21 @@
 ---
-/** The Treatment Menu: categories, descriptions and both durations with prices. */
+/**
+ * The Treatment Menu: the client's notes on preferences, then each category with its
+ * intro, descriptions, notes and both durations with prices. The client's [bracketed]
+ * texts are shown smaller, in italics and in terracotta. Every treatment has its own
+ * link (#treatment-<id>) that reception can send.
+ * "Book this treatment" opens this spa's chat with the treatment already written in.
+ */
 import type { Location } from '../data/locations';
-import { formatPrice } from '../data/treatments';
+import { menuNote, formatPrice } from '../data/treatments';
+import { chatMode } from '../lib/contact';
 
 interface Props {
   location: Location;
 }
 
 const { location } = Astro.props;
+const hasChat = chatMode(location) !== 'off';
 ---
 
 <section id="treatments" class="defer-render bg-ivory-50" aria-labelledby="treatments-title">
@@ -17,29 +25,34 @@ const { location } = Astro.props;
       <h2 id="treatments-title" class="mt-4 text-5xl text-navy-900 md:text-6xl">
         A Journey Through the Senses.
       </h2>
-      <p class="mt-6 font-display text-xl text-cocoa-700 italic">
-        Discover a collection of carefully curated massage rituals, inspired by timeless traditions
-        and designed around your individual well-being.
-      </p>
     </div>
+
+    <aside id="preferences" class="client-note mx-auto mt-10 max-w-3xl border-y border-terracotta-500/30 py-6 text-center md:mt-12">
+      <p class="font-display text-xl md:text-2xl">{menuNote.title}</p>
+      {menuNote.paragraphs.map((paragraph) => <p class="mt-3">{paragraph}</p>)}
+    </aside>
 
     {
       location.menu.map((category) => (
-        <div class="mt-14 md:mt-20">
+        <div class="mt-14 md:mt-20" id={`menu-${category.id}`}>
           <div class="flex items-center gap-5">
             <h3 class="text-[1.7rem] text-balance text-navy-900 md:shrink-0 md:text-4xl">{category.name}</h3>
             <span class="hidden h-px flex-1 bg-terracotta-500/40 md:block" />
           </div>
+          {category.intro && (
+            <p class="mt-4 max-w-3xl font-display text-xl leading-snug text-cocoa-700 italic">{category.intro}</p>
+          )}
 
           <ul class="mt-10 grid gap-x-14 gap-y-12 md:grid-cols-2">
             {category.treatments.map((treatment) => (
-              <li class="flex flex-col border-t border-cocoa-900/10 pt-6">
+              <li id={`treatment-${treatment.id}`} class="flex flex-col border-t border-cocoa-900/10 pt-6">
                 <h4 class="font-display text-2xl text-navy-900 md:text-[1.7rem]">{treatment.name}</h4>
                 {treatment.tagline && (
                   <p class="mt-1 font-display text-lg text-terracotta-700 italic">{treatment.tagline}</p>
                 )}
                 <p class="mt-3 text-sm leading-relaxed text-cocoa-700">{treatment.description}</p>
-                <div class="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                {treatment.note && <p class="client-note mt-3">{treatment.note}</p>}
+                <div class="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-1 pt-5">
                   <dl class="flex gap-8">
                     {treatment.options.map((option) => (
                       <div>
@@ -50,13 +63,23 @@ const { location } = Astro.props;
                       </div>
                     ))}
                   </dl>
-                  <a
-                    href="#book"
-                    class="inline-flex min-h-11 items-center text-xs font-semibold tracking-[0.12em] text-terracotta-700 uppercase underline decoration-terracotta-500/50 underline-offset-8 hover:decoration-terracotta-700"
-                    data-book-treatment={treatment.id}
-                  >
-                    Book this treatment
-                  </a>
+                  {hasChat ? (
+                    <button
+                      type="button"
+                      class="book-link"
+                      data-chat-open
+                      data-chat-draft={`Hi! I'd like to book the ${treatment.name}. My preferred day and time: `}
+                      data-track="book_treatment"
+                      data-location={location.id}
+                      data-placement="treatment_menu"
+                    >
+                      Book this treatment
+                    </button>
+                  ) : (
+                    <a href="#book" class="book-link" data-book-treatment={treatment.id}>
+                      Book this treatment
+                    </a>
+                  )}
                 </div>
               </li>
             ))}
@@ -66,3 +89,30 @@ const { location } = Astro.props;
     }
   </div>
 </section>
+
+<style>
+  /* The client's [bracketed] notes: smaller, italic, another colour. */
+  .client-note {
+    font-size: 0.8rem;
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--color-terracotta-700);
+  }
+  .book-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-terracotta-700);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--color-terracotta-500) 50%, transparent);
+    text-underline-offset: 8px;
+  }
+  .book-link:hover {
+    text-decoration-color: var(--color-terracotta-700);
+  }
+</style>
