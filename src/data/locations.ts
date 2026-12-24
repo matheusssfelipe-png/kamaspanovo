@@ -130,7 +130,8 @@ export const locations: Record<LocationId, Location> = {
       e164: '+353899763979',
       message: "Hello KAMA Spa Portobello (Dublin 8), I'd like to book an appointment.",
     },
-    // Crisp workspace "Kama Spa D08".
+    // Crisp workspace "Kama Spa D08". Crisp suspended the account on 24 Dec 2026, so nobody can
+    // answer; kept on while the site is not promoted (user's decision). TODO = WhatsApp mode.
     chat: { websiteId: 'cebedd28-4e6b-4075-aa98-b13086bb01a7' },
     address: { street: 'Clanbrassil Street Upper', area: 'Portobello', postalCode: 'Dublin 8' },
     mapQuery: 'Clanbrassil Street Upper, Dublin 8, Ireland',
@@ -185,7 +186,8 @@ export const locations: Record<LocationId, Location> = {
       e164: '+353833758160',
       message: "Hello KAMA Spa St. Stephen's Green (Dublin 2), I'd like to book an appointment.",
     },
-    // Crisp workspace "Kama Spa D02".
+    // Crisp workspace "Kama Spa D02". Blocked by Crisp on 24 Dec 2026 (`blocked_website`), so the
+    // chat button falls back to this spa's WhatsApp.
     chat: { websiteId: '7d5b961a-3bef-4a3a-a7f7-2aa8298d603c' },
     address: { street: TODO, area: "St. Stephen's Green", postalCode: 'Dublin 2' },
     mapQuery: "St Stephen's Green, Dublin 2, Ireland",

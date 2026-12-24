@@ -92,8 +92,12 @@ A cliente monta a escala numa planilha Google, e o site mostra:
   volta a ser "Today's Team".
 - **This Week** (a outra aba): os próximos 7 dias; tocando num dia, aparece quem trabalha nele.
 - **Meet the Team** (mais abaixo): a equipe toda, com "Next with us: …" (próximos 14 dias).
-- **Book with <nome>**: abre o chat da unidade com a mensagem já escrita ("Hi! I'd like to book
-  with Duda today. My preferred time: "), só falta o horário. Sem chat, preenche o formulário.
+- **Book with <nome>**: abre o chat da unidade com a mensagem já escrita, em forma de pergunta
+  para a recepção responder com o horário (pedido de 24/12): "Hi! I'd like to book with Duda
+  today. What's the next available time?" (outro dia: "...on Saturday, 26 December. What's the
+  first available time?"). O cliente só aperta enviar. "Book this treatment" faz o mesmo ("Hi!
+  I'd like to book the Japanese Nuru Ritual. What's the next available time?"). Sem chat,
+  preenche o formulário.
 - **Dia sem escala:** aparece "will be confirmed shortly", com o botão de agendar. Nunca uma
   escala vencida ou inventada.
 
@@ -149,6 +153,14 @@ JSON do script). `KAMA_ROTA_URL=off` ignora a planilha. A lógica de conferênci
 testes: `node scripts/rota-sheet/test.mjs`.
 
 ### Chat ao vivo (Crisp)
+
+> **Sem ninguém para responder desde 24/12/2026.** O Crisp bloqueou a caixa D02 (erro
+> `blocked_website`) e suspendeu a conta. No D2, o botão do chat cai no WhatsApp da unidade; no
+> D8, o chat ainda abre, mas ninguém lê. Ficou assim por decisão de 24/12, porque o site ainda não
+> está sendo divulgado. **Antes de qualquer anúncio ou link do Google apontar para cá:** trocar o
+> chat por outro serviço (conferir antes se ele aceita esse tipo de negócio) ou pôr os dois
+> `chat.websiteId` como `TODO`, o que deixa as páginas no modo WhatsApp (barra com WhatsApp e
+> Call us, nada do Crisp carrega).
 
 As duas páginas de unidade têm chat, e **cada unidade tem a própria caixa** (workspace) no Crisp,
 com a própria atendente (decisão da cliente em 22/12/2026; de 18 a 22/12 as duas dividiram uma
@@ -307,9 +319,9 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
 - [ ] Arquivo do logo (hoje o logo é texto na fonte da marca)
 - [ ] Perfis do Google (Maps) das duas unidades apontando para `www.kamaspa.vip`; no do D2,
       trocar o telefone para +353 83 375 8160 (o site usa o número novo desde 22/12)
-- [ ] Crisp: apagar da caixa D08 as conversas antigas do D2 (com `· D2` no nome, de antes de
-      22/12) antes de convidar a atendente do D8; convidar cada atendente só na caixa dela; na
-      D02, escolher o fundo "Aztec" no chat, para ficar igual à D08
+- [ ] Chat: o Crisp suspendeu a conta em 24/12 e ninguém consegue responder. Antes de divulgar
+      o site, pedir explicação ao Crisp (support@crisp.chat), trocar por outro serviço (ex.:
+      Chatwoot no próprio servidor) ou desligar (modo WhatsApp)
 - [ ] Cookies de anúncio: a cliente falou em evitar; o briefing pede conversões do Google Ads.
       Hoje só carregam com consentimento.
 - [ ] Nome jurídico e e-mail para a política de privacidade

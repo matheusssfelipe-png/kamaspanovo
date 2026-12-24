@@ -4,7 +4,13 @@
   `src/data/locations.ts`, and each number may appear only on its own spa's page. Never put a
   number on the location picker, the footer or the "other spa" link. `src/lib/validate.ts` fails
   the build if both spas share a number: do not weaken it.
-- Live chat is separated too: each spa has its own Crisp workspace ("Kama Spa D08", "Kama Spa
+- Live chat: on 2026-12-24 Crisp suspended the owner's account and blocked the D02 workspace
+  (`blocked_website`), so nobody can answer it (D2's chat button falls back to its WhatsApp; D8
+  still opens a chat nobody reads). The user chose to leave it like that for now because the site
+  is not promoted yet. Before any ad, Google profile or other link sends visitors here, replace
+  the chat or set both `chat.websiteId` to `TODO` (WhatsApp mode, no Crisp request at all), and
+  check first that any new provider accepts this kind of business.
+  The chat is separated: each spa has its own Crisp workspace ("Kama Spa D08", "Kama Spa
   D02"; `chat.websiteId` in `locations.ts`) because each has its own attendant, who must not see
   the other spa's conversations (client's decision 2026-12-22, replacing the shared inbox of
   2026-12-18). Never point both spas at one workspace: `validate.ts` fails the build if they share
