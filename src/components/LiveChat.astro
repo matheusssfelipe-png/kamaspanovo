@@ -1,9 +1,10 @@
 ---
 /**
- * Live chat with reception (Crisp: see `chat` in src/data/locations.ts). One person answers
- * both spas from one Crisp inbox, on the Crisp app or any computer, so every conversation is
- * labelled with the spa page it came from: in the name ("Maria · D2"), which shows in the
- * inbox and the phone notification, plus a Crisp segment and a "spa" data field.
+ * Live chat with reception (Crisp: see `chat` in src/data/locations.ts). Each spa has its own
+ * Crisp workspace and attendant (client's decision, 22 Dec 2026), answered on the Crisp app or
+ * any computer. Every conversation is still labelled with the spa page it came from, for the
+ * owner, who is in both: in the name ("Maria · D2"), which shows in the inbox and the phone
+ * notification, plus a Crisp segment and a "spa" data field.
  *
  * Nothing from Crisp loads until the visitor opens the chat: no cookies, no weight on
  * the page. The one exception is a visitor who already sent a message in the last
@@ -164,7 +165,7 @@ const { location } = Astro.props;
     const form = panel.querySelector<HTMLFormElement>('[data-chat-form]')!;
     const formError = form.querySelector<HTMLElement>('[data-chat-error]')!;
     const launchers = document.querySelectorAll<HTMLElement>('[data-chat-open]');
-    // Per inbox, not per spa: both spa pages share one conversation when they share an inbox.
+    // Per inbox (Crisp workspace): Crisp keeps one conversation per workspace.
     const storageKey = `kama-chat-${website}`;
     const legacyKey = `kama-chat-${id}`;
     const tag = ` · ${id.toUpperCase()}`;
@@ -225,8 +226,8 @@ const { location } = Astro.props;
     // The visitor clicked Chat and Crisp is ready: introduce first if needed.
     const proceed = () => (known() ? reveal() : showForm());
 
-    // One person answers both spas from the same inbox: say which spa page this is.
-    // Segments add up (a client who asked about both shows both); the name and the
+    // Say which spa page this is: the owner sees both inboxes (and both in the Crisp app).
+    // Should the spas ever share an inbox again, segments add up and the name and the
     // "spa" field follow the page the client is on now.
     const label = () => {
       const crisp = w.$crisp!;

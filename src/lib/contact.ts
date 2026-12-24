@@ -11,7 +11,7 @@ export const whatsappHref = (location: Location, message = location.whatsapp.mes
   `https://wa.me/${digitsOnly(location.whatsapp.e164)}?text=${encodeURIComponent(message)}`;
 
 /**
- * live    = this spa has a Crisp inbox connected (both spas share one)
+ * live    = this spa has its own Crisp inbox connected
  * preview = local development without an ID: shows the buttons, the chat itself is simulated
  * off     = published site without an ID: no chat button, WhatsApp keeps its place
  */

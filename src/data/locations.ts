@@ -60,8 +60,9 @@ export interface Location {
   whatsapp: { e164: string; message: string };
   /**
    * Live chat: the Website ID of the Crisp workspace that answers this spa (Crisp > Settings >
-   * Workspace Settings > Setup & Integrations). Both spas share one inbox (KAMA_INBOX) because
-   * one person answers both; every conversation is labelled with its spa (see LiveChat.astro).
+   * Workspace Settings > Setup & Integrations). Not a secret: Crisp shows it in the page. Each
+   * spa has its own workspace because each has its own attendant, who must not see the other
+   * spa's conversations (client's decision, 22 Dec 2026). The build fails if both use the same.
    */
   chat: { websiteId: string };
   address: {
@@ -104,12 +105,6 @@ export interface Location {
 
 const TODO = 'TODO';
 
-/**
- * The one Crisp inbox for both spas (client's decision, 18 Dec 2026: a single person answers
- * both). Not a secret: Crisp shows it in the page. To split again, give a spa its own ID.
- */
-const KAMA_INBOX = 'cebedd28-4e6b-4075-aa98-b13086bb01a7';
-
 const placeholderTherapists = (count: number): Therapist[] =>
   Array.from({ length: count }, () => ({ name: 'Therapist' }));
 
@@ -135,7 +130,8 @@ export const locations: Record<LocationId, Location> = {
       e164: '+353899763979',
       message: "Hello KAMA Spa Portobello (Dublin 8), I'd like to book an appointment.",
     },
-    chat: { websiteId: KAMA_INBOX },
+    // Crisp workspace "Kama Spa D08".
+    chat: { websiteId: 'cebedd28-4e6b-4075-aa98-b13086bb01a7' },
     address: { street: 'Clanbrassil Street Upper', area: 'Portobello', postalCode: 'Dublin 8' },
     mapQuery: 'Clanbrassil Street Upper, Dublin 8, Ireland',
     hours: standardHours,
@@ -184,12 +180,13 @@ export const locations: Record<LocationId, Location> = {
     district: 'Dublin 2',
     tagline: "An intimate boutique massage spa moments from St. Stephen's Green, Dublin 2.",
     landmark: "City centre, moments from St. Stephen's Green",
-    phone: { display: '+353 83 885 5339', e164: '+353838855339' },
+    phone: { display: '+353 83 375 8160', e164: '+353833758160' },
     whatsapp: {
-      e164: '+353838855339',
+      e164: '+353833758160',
       message: "Hello KAMA Spa St. Stephen's Green (Dublin 2), I'd like to book an appointment.",
     },
-    chat: { websiteId: KAMA_INBOX },
+    // Crisp workspace "Kama Spa D02".
+    chat: { websiteId: '7d5b961a-3bef-4a3a-a7f7-2aa8298d603c' },
     address: { street: TODO, area: "St. Stephen's Green", postalCode: 'Dublin 2' },
     mapQuery: "St Stephen's Green, Dublin 2, Ireland",
     hours: standardHours,

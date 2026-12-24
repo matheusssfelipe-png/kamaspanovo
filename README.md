@@ -19,7 +19,7 @@ Não existe central de agendamento. Cada unidade tem o próprio telefone e o pr�
 | Unidade | Telefone e WhatsApp |
 | --- | --- |
 | Dublin 8 · Portobello | +353 89 976 3979 |
-| Dublin 2 · St. Stephen's Green | +353 83 885 5339 |
+| Dublin 2 · St. Stephen's Green | +353 83 375 8160 |
 
 - Os números ficam **só** em [src/data/locations.ts](src/data/locations.ts).
 - Cada número aparece **apenas** na página da sua unidade. A página inicial, o rodapé e o link
@@ -28,8 +28,8 @@ Não existe central de agendamento. Cada unidade tem o próprio telefone e o pr�
   ([src/lib/validate.ts](src/lib/validate.ts)), mesmo escritos em formatos diferentes.
 - Toda mensagem de WhatsApp cita a unidade ("Hello KAMA Spa Portobello (Dublin 8), …"), para a
   recepção saber na hora onde o cliente quer agendar.
-- O chat é a exceção: uma pessoa só responde as duas unidades, numa caixa única do Crisp, e cada
-  conversa chega marcada com a unidade (ver "Chat ao vivo").
+- O chat também é separado: cada unidade tem a própria caixa no Crisp e a própria atendente, que
+  não vê as conversas da outra (ver "Chat ao vivo"). O build falha se as duas usarem a mesma caixa.
 
 ## Fluxo
 
@@ -73,7 +73,8 @@ conversados pessoalmente com a terapeuta.
 
 Data (próximos 14 dias, horário de Dublin) → terapeuta (só aparece quando houver escala) →
 tratamento → duração (30/60 min, com preço) → horário preferido (de 30 em 30 min, respeitando o
-último atendimento e a duração; hoje só a partir de agora + 30 min) → nome.
+último atendimento e a duração; hoje, a partir da próxima meia hora, sem antecedência mínima:
+pedido da cliente em 22/12, para dar para marcar uma sessão de 30 min às 21h30 até as 21h30) → nome.
 
 Ao enviar, abre o WhatsApp **da unidade** com a mensagem pronta. Nada é gravado no site: sem
 e-mail, conta, pagamento ou dado de saúde. O endereço completo é passado pela recepção depois da
@@ -86,8 +87,9 @@ escolhido. Sem escala, o passo fica escondido.
 
 A cliente monta a escala numa planilha Google, e o site mostra:
 
-- **Today's Team** (topo da página, aba que abre primeiro): quem trabalha hoje. Depois do último
-  horário que ainda dá para marcar, vira "Tomorrow's Team".
+- **Today's Team** (topo da página, aba que abre primeiro): quem trabalha hoje. Depois das 21h30
+  de Dublin (o último horário, para uma sessão de 30 min), vira "Tomorrow's Team"; à meia-noite
+  volta a ser "Today's Team".
 - **This Week** (a outra aba): os próximos 7 dias; tocando num dia, aparece quem trabalha nele.
 - **Meet the Team** (mais abaixo): a equipe toda, com "Next with us: …" (próximos 14 dias).
 - **Book with <nome>**: abre o chat da unidade com a mensagem já escrita ("Hi! I'd like to book
@@ -148,25 +150,34 @@ testes: `node scripts/rota-sheet/test.mjs`.
 
 ### Chat ao vivo (Crisp)
 
-As duas páginas de unidade têm chat, e **uma pessoa só** responde as duas (decisão da cliente em
-18/12/2026), pelo app do Crisp (iPhone, Android) ou pelo navegador. Por isso as duas usam a mesma
-caixa do Crisp (`KAMA_INBOX` em [src/data/locations.ts](src/data/locations.ts)). O Website ID não
-é senha: ele fica visível no site. O build falha se o ID estiver malformado.
+As duas páginas de unidade têm chat, e **cada unidade tem a própria caixa** (workspace) no Crisp,
+com a própria atendente (decisão da cliente em 22/12/2026; de 18 a 22/12 as duas dividiram uma
+caixa só). Atende-se pelo app do Crisp (iPhone, Android) ou pelo navegador.
 
-Para a pessoa saber de qual unidade o cliente está falando, o site marca cada conversa:
+| Unidade | Caixa no Crisp | Website ID |
+| --- | --- | --- |
+| Dublin 8 · Portobello | Kama Spa D08 | `cebedd28-4e6b-4075-aa98-b13086bb01a7` |
+| Dublin 2 · St. Stephen's Green | Kama Spa D02 | `7d5b961a-3bef-4a3a-a7f7-2aa8298d603c` |
+
+- Os IDs ficam em `chat.websiteId` em [src/data/locations.ts](src/data/locations.ts). O Website ID
+  não é senha: ele fica visível no site. O build falha se o ID estiver malformado ou se as duas
+  unidades usarem a mesma caixa.
+- O nome da caixa aparece para o cliente no alto do chat ("KAMA from Kama Spa D02").
+- **Acesso:** cada atendente entra com o próprio e-mail e é convidada só na caixa da unidade dela;
+  assim ela nem vê a outra caixa. Nunca entrar com o login do dono, que está nas duas. No plano
+  grátis cada caixa tem 2 vagas.
+- Quem conversa numa unidade e depois abre o chat na outra começa outra conversa, na outra caixa.
+
+O site continua marcando cada conversa com a unidade (útil para quem está nas duas caixas):
 
 | Onde | O que aparece |
 | --- | --- |
-| Nome do cliente (lista de conversas e aviso no celular) | `Maria · D8` ou `Maria · D2`: a unidade da página em que o cliente está agora |
-| Segmento | `dublin-8-portobello` / `dublin-2-stephens-green`; somam, se o cliente passou pelas duas |
-| Dado `spa` (lateral da conversa) | Nome da unidade da página atual |
-
-Quem conversa numa unidade e depois abre o chat na outra continua a **mesma** conversa (é a mesma
-caixa); o nome muda para a unidade nova. Para separar de novo no futuro, basta dar a uma unidade o
-Website ID de outro workspace.
+| Nome do cliente (lista de conversas e aviso no celular) | `Maria · D8` ou `Maria · D2` |
+| Segmento | `dublin-8-portobello` / `dublin-2-stephens-green` |
+| Dado `spa` (lateral da conversa) | Nome da unidade |
 
 Para conferir depois de publicar: mandar uma mensagem de teste em cada página de unidade e ver se
-ela chega com `· D8` ou `· D2` no nome.
+ela chega na caixa certa (D08 ou D02), com `· D8` ou `· D2` no nome.
 
 | Situação | O que aparece |
 | --- | --- |
@@ -287,11 +298,18 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
 - [ ] FAQ: a cliente vai reescrever as respostas
 - [ ] Bruna e Zara não estão na quinzena de 14 a 27/12: continuam na equipe?
 - [ ] Natal: o D8 fecha no dia 25/12? Hoje o site oferece horário e mostra "a confirmar"
-- [ ] Fotos discretas das terapeutas (`src/assets/photos/team/`): agora são a primeira coisa da
-      página da unidade; até chegarem, aparecem silhuetas
+- [ ] Fotos das terapeutas (`src/assets/photos/team/`): 9 entraram em 24/12 (Alice, April, Bella,
+      Bruna, Duda, Eva, Lola, Mari, Megan). Faltam a Zara (não veio) e a Ivy, a Pamela e a Suzy:
+      as fotos delas mostram a lingerie pelo robe transparente (e a da Pamela, parte do rosto),
+      fora da regra de fotos discretas; aguardando decisão ou outra versão. A da Suzy veio como
+      "SUSY", mas a escala diz "Suzy": o arquivo tem que ter o nome da escala (`suzy.jpeg`)
 - [ ] Foto do banheiro do D8
 - [ ] Arquivo do logo (hoje o logo é texto na fonte da marca)
-- [ ] Perfis do Google (Maps) das duas unidades apontando para `www.kamaspa.vip`
+- [ ] Perfis do Google (Maps) das duas unidades apontando para `www.kamaspa.vip`; no do D2,
+      trocar o telefone para +353 83 375 8160 (o site usa o número novo desde 22/12)
+- [ ] Crisp: apagar da caixa D08 as conversas antigas do D2 (com `· D2` no nome, de antes de
+      22/12) antes de convidar a atendente do D8; convidar cada atendente só na caixa dela; na
+      D02, escolher o fundo "Aztec" no chat, para ficar igual à D08
 - [ ] Cookies de anúncio: a cliente falou em evitar; o briefing pede conversões do Google Ads.
       Hoje só carregam com consentimento.
 - [ ] Nome jurídico e e-mail para a política de privacidade

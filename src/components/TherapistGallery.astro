@@ -283,10 +283,11 @@ const data = {
       return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
     };
 
-    // Same rule as the booking form: today counts while a 30-min slot can still start
-    // 30 min from now and end by closing time. After that, "today" means tomorrow.
+    // Same rule as the booking form: today counts while a 30-min slot can still start (on the
+    // half hour, from now on) and end by closing time, so until 21:30 (client, 22 Dec 2026).
+    // After that, "today" means tomorrow.
     const latest = Math.min(toMinutes(data.lastAppointment), toMinutes(data.close) - 30);
-    const bookableToday = Math.ceil((nowMinutes + 30) / 30) * 30 <= latest;
+    const bookableToday = Math.ceil(nowMinutes / 30) * 30 <= latest;
     const first = bookableToday ? today : addDays(today, 1);
     const tomorrow = addDays(today, 1);
     const days = (n: number) => Array.from({ length: n }, (_, i) => addDays(first, i));

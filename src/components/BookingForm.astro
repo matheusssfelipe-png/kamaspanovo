@@ -226,10 +226,14 @@ const data = {
     const last = toMinutes(data.lastAppointment);
     const hasSchedule = data.schedule.length > 0;
 
-    /** Start times every 30 min; the treatment must end by closing time. */
+    /**
+     * Start times every 30 min; the treatment must end by closing time. Today: from the next
+     * half hour on, no notice needed (client, 22 Dec 2026: a 30-min session at 21:30 can be
+     * booked until 21:30).
+     */
     const slots = (day: string, minutes: number) => {
       const latest = Math.min(last, close - minutes);
-      const earliest = day === today ? Math.max(open, Math.ceil((nowMinutes + 30) / 30) * 30) : open;
+      const earliest = day === today ? Math.max(open, Math.ceil(nowMinutes / 30) * 30) : open;
       const out: number[] = [];
       for (let t = earliest; t <= latest; t += 30) out.push(t);
       return out;

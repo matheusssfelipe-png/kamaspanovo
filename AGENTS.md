@@ -4,10 +4,12 @@
   `src/data/locations.ts`, and each number may appear only on its own spa's page. Never put a
   number on the location picker, the footer or the "other spa" link. `src/lib/validate.ts` fails
   the build if both spas share a number: do not weaken it.
-- Live chat is the one exception to that separation: one person answers both spas, so both share
-  one Crisp inbox (`KAMA_INBOX` in `locations.ts`, client's decision 2026-12-18). Every
-  conversation must say which spa page it came from (name "Maria · D2", segment, `spa` data in
-  `LiveChat.astro`): keep that labelling. Crisp loads only when the visitor opens the chat (or
+- Live chat is separated too: each spa has its own Crisp workspace ("Kama Spa D08", "Kama Spa
+  D02"; `chat.websiteId` in `locations.ts`) because each has its own attendant, who must not see
+  the other spa's conversations (client's decision 2026-12-22, replacing the shared inbox of
+  2026-12-18). Never point both spas at one workspace: `validate.ts` fails the build if they share
+  one. Every conversation still says which spa page it came from (name "Maria · D2", segment,
+  `spa` data in `LiveChat.astro`): keep that labelling. Crisp loads only when the visitor opens the chat (or
   wrote in the last 7 days); never load it on page view. If it fails, offer that same spa's WhatsApp.
   The automatic greeting (spa + "which day and time?") uses Crisp `message:show`, which Crisp
   stores in the conversation despite "local" in its name: show it once per Crisp session and spa,
