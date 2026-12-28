@@ -152,8 +152,11 @@ build lista quem está sem foto.
 lê a planilha: o Google não deixa ele editar arquivos que ele não criou. Por isso o projeto tem
 um segundo arquivo, [scripts/rota-sheet/Write.gs](scripts/rota-sheet/Write.gs), que aceita um
 POST na mesma URL `/exec`: `{ "key": "...", "days": { "2026-12-28": { "d8": [...], "d2": [...],
-"dia": "opcional" } } }`. Cada dia enviado substitui os nomes daquela linha; a escala inteira passa
-pelas mesmas travas do `buildFeed()` antes, e qualquer erro = nada é escrito. Depois ele recoloca
+"dia": "opcional" } }, "team": [ { "name": "Zara", "active": false }, { "name": "Nina", "spa": "d2" } ] }`.
+Cada dia enviado substitui os nomes daquela linha; `team` marca quem saiu (desmarca "Ativa") ou
+inclui quem chegou (aba Equipe, "As duas" se não disser a unidade). A planilha inteira passa pelas
+mesmas travas do `buildFeed()` antes, e qualquer erro = nada é escrito (não dá para desativar quem
+ainda está escalada). Depois ele recoloca
 as listas e publica (como KAMA → Publicar). A chave (`WRITE_KEY`) fica vazia no git, o que
 desliga a escrita; o valor real fica só na cópia colada no Apps Script e em `ROTA_WRITE_KEY` no
 `.env.local` (fora do git). Instalar: no Apps Script, Arquivos → + → Script, nome "Write", colar
@@ -320,12 +323,7 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
 - [ ] **Relaxing Massage**: a cliente mandou o preço, mas não o texto (o atual é provisório, nosso)
 - [ ] Hot Stone e Full Body Renewal: continuam €150 / €170? (não vieram na lista nova)
 - [ ] FAQ: a cliente vai reescrever as respostas
-- [ ] Bella, Bruna, Megan e Zara não estão na quinzena de 28/12 a 10/01: continuam na equipe?
-      (o "Meet the team" mostra todas as ativas da aba Equipe)
 - [ ] Dias de folga (25/12, D8 em 01/01): hoje o site oferece horário e mostra "a confirmar"
-- [ ] Foto da Zara (`src/assets/photos/team/zara.jpeg`). As outras 12 estão no site (Ivy, Pamela
-      e Suzy entraram em 28/12, numa versão com vestido por baixo do robe). O arquivo tem que ter
-      o nome da escala: a da Suzy veio como "SUSY" e virou `suzy.jpeg`
 - [ ] Foto do banheiro do D8
 - [ ] Arquivo do logo (hoje o logo é texto na fonte da marca)
 - [ ] Perfis do Google (Maps) das duas unidades apontando para `www.kamaspa.vip`; no do D2,

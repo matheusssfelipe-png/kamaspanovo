@@ -1,6 +1,7 @@
 /**
- * KAMA Spa: lets the site's maintainer fill in the Escala tab from the client's rota picture,
- * so nobody has to pick 70 names by hand (the Drive connector can read the sheet, not edit it).
+ * KAMA Spa: lets the site's maintainer fill in the sheet from the client's messages (a rota
+ * picture, "Zara left"), so nobody has to pick names by hand: the Drive connector can read the
+ * sheet, not edit it.
  *
  * A second file in the same Apps Script project as Code.gs (Files > + > Script, name "Write"),
  * live after Deploy > Manage deployments > edit > New version. It answers POSTs to the same
@@ -8,10 +9,13 @@
  *
  *   { "key": "<WRITE_KEY>",
  *     "days": { "2026-12-28": { "d8": ["Pamela", "Duda"], "d2": ["Mari", "Alice", "Lola"],
- *                               "dia": "Segunda" } } }   // dia: optional, the free Dia column
+ *                               "dia": "Segunda" } },        // dia: optional, the free Dia column
+ *     "team": [ { "name": "Zara", "active": false },           // left: unticks Ativa
+ *               { "name": "Nina", "spa": "d2" } ] }           // new: added, active ("both" default)
  *
- * Each day listed replaces that row's names (an empty list clears the spa). The whole rota,
- * with the change, goes through buildFeed() first: any error = nothing is written. Then the
+ * Each day listed replaces that row's names (an empty list clears the spa). Team changes edit
+ * the Equipe tab. The whole sheet, with the changes, goes through buildFeed() first: any error
+ * = nothing is written (so someone still on a coming day cannot be switched off). Then the
  * dropdowns are put back and the site is asked for a new build, as KAMA > Publicar does.
  */
 
@@ -24,27 +28,70 @@ const WRITE_KEY = '';
 /** Longest text accepted for the free Dia column. */
 const DIA_MAX = 40;
 
+/** "d8", "D2", "both", "As duas" or a full label -> the Equipe tab's value; null if unknown. */
+function spaValue(value) {
+  const text = cleanName(value).toLowerCase();
+  if (text === 'both' || text === BOTH.toLowerCase()) return BOTH;
+  const spa = SPAS.filter((s) => s.id === text || s.label.toLowerCase() === text)[0];
+  return spa ? spa.label : null;
+}
+
 /**
  * Pure (tested in Node): checks a write request against the sheet as read by readSheet_().
- * Returns { errors, rows: [{ row, values: [names in sheet order], dia }] }.
+ * Returns { errors, rows: [{ row, values, dia }], team: [{ row, name, spa, active }] }.
  */
-function planRotaWrite(input, days) {
+function planWrite(input, request) {
   const errors = [];
+  const days = request && request.days;
+  const changes = request && request.team;
+  const hasDays = !!days && typeof days === 'object' && !Array.isArray(days) && Object.keys(days).length > 0;
+  const hasTeam = Array.isArray(changes) && changes.length > 0;
+  if (!hasDays && !hasTeam) return { errors: ['Nada para escrever.'], rows: [], team: [] };
+
+  // Equipe tab.
+  const team = input.team.map((member) => Object.assign({}, member));
+  const touched = [];
+  (hasTeam ? changes : []).forEach((change) => {
+    const name = cleanName(change && change.name);
+    if (!NAME_RULE.test(name)) {
+      errors.push('Equipe: "' + name + '" não é um nome válido (só letras, até 30).');
+      return;
+    }
+    const spa = change.spa == null ? null : spaValue(change.spa);
+    if (change.spa != null && !spa) {
+      errors.push('Equipe, ' + name + ': a unidade "' + change.spa + '" não existe.');
+      return;
+    }
+    let member = team.filter((m) => cleanName(m.name).toLowerCase() === name.toLowerCase())[0];
+    if (member) {
+      if (change.active != null) member.active = change.active === true;
+      if (spa) member.spa = spa;
+    } else if (change.active === false) {
+      errors.push('Equipe: ' + name + ' não está na aba Equipe.');
+      return;
+    } else {
+      // A new therapist takes the first empty row (the tab keeps blank rows with checkboxes).
+      member = team.filter((m) => !cleanName(m.name))[0];
+      if (!member) {
+        member = { row: team.reduce((last, m) => Math.max(last, m.row), 1) + 1 };
+        team.push(member);
+      }
+      Object.assign(member, { name: name, spa: spa || BOTH, active: true });
+    }
+    if (touched.indexOf(member) < 0) touched.push(member);
+  });
+
+  // Escala tab.
   const rows = [];
-  if (!days || typeof days !== 'object' || Array.isArray(days) || !Object.keys(days).length) {
-    return { errors: ['Nenhum dia para escrever.'], rows: rows };
-  }
-
   const first = addDaysIso(input.today, -1);
-  const merged = input.rota.map((row) => Object.assign({}, row, { names: Object.assign({}, row.names) }));
-
-  Object.keys(days).sort().forEach((iso) => {
+  const rota = input.rota.map((row) => Object.assign({}, row, { names: Object.assign({}, row.names) }));
+  Object.keys(hasDays ? days : {}).sort().forEach((iso) => {
     const day = days[iso];
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !day || typeof day !== 'object') {
       errors.push(iso + ': dia inválido.');
       return;
     }
-    const target = merged.filter((row) => row.date === iso)[0];
+    const target = rota.filter((row) => row.date === iso)[0];
     if (!target) {
       errors.push(dayLabel(iso) + ': este dia não está na aba ' + ROTA_TAB + '.');
       return;
@@ -80,11 +127,16 @@ function planRotaWrite(input, days) {
     if (fits) rows.push({ row: target.row, values: values, dia: dia });
   });
 
-  // Same checks as publishing, on the rota as it would stand.
+  // Same checks as publishing, on the sheet as it would stand.
   if (!errors.length) {
-    buildFeed(Object.assign({}, input, { rota: merged })).errors.forEach((e) => errors.push(e));
+    buildFeed(Object.assign({}, input, { team: team, rota: rota })).errors.forEach((e) => errors.push(e));
   }
-  return { errors: errors, rows: errors.length ? [] : rows };
+  if (errors.length) return { errors: errors, rows: [], team: [] };
+  return {
+    errors: [],
+    rows: rows,
+    team: touched.map((m) => ({ row: m.row, name: m.name, spa: m.spa, active: m.active })),
+  };
 }
 
 function doPost(e) {
@@ -98,7 +150,7 @@ function doPost(e) {
     } else {
       lock.waitLock(20000);
       locked = true;
-      body = writeRota_(SpreadsheetApp.getActiveSpreadsheet(), request.days);
+      body = write_(SpreadsheetApp.getActiveSpreadsheet(), request);
     }
   } catch (error) {
     body = { ok: false, errors: [String((error && error.message) || error)] };
@@ -108,9 +160,14 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function writeRota_(ss, days) {
-  const plan = planRotaWrite(readSheet_(ss), days);
+function write_(ss, request) {
+  const plan = planWrite(readSheet_(ss), request);
   if (plan.errors.length) return { ok: false, errors: plan.errors };
+
+  const equipe = ss.getSheetByName(TEAM_TAB);
+  plan.team.forEach((m) => equipe.getRange(m.row, 1, 1, 3).setValues([[m.name, m.spa, m.active]]));
+  // The Listas tab follows Equipe by formula: let it recalculate before the dropdowns use it.
+  SpreadsheetApp.flush();
 
   const sheet = ss.getSheetByName(ROTA_TAB);
   plan.rows.forEach((r) => {
@@ -128,6 +185,7 @@ function writeRota_(ss, days) {
   return {
     ok: published.ok,
     written: plan.rows.length,
+    team: plan.team.map((m) => m.name + (m.active ? '' : ' (inativa)')),
     published: !!published.changed,
     errors: published.errors || [],
   };

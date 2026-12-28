@@ -1,6 +1,6 @@
 // Checks the rota sheet's logic without Google: `node scripts/rota-sheet/test.mjs`.
 // Runs Code.gs and Write.gs in a sandbox and tests buildFeed(), the starting rota, the date
-// helpers and planRotaWrite().
+// helpers and planWrite().
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -13,7 +13,7 @@ vm.createContext(sandbox);
 // One Apps Script project: both files share one global scope.
 vm.runInContext(code, sandbox);
 vm.runInContext(writeCode, sandbox);
-const { buildFeed, startingValues, addDaysIso, isoToSerial, mondayOf, dayLabel, weekdayName, spaColumn, planRotaWrite } =
+const { buildFeed, startingValues, addDaysIso, isoToSerial, mondayOf, dayLabel, weekdayName, spaColumn, planWrite } =
   sandbox;
 
 const plain = (value) => JSON.parse(JSON.stringify(value)); // vm objects -> this realm
@@ -153,9 +153,11 @@ test('the starting rota fills only the dates it has, in the right columns', () =
 test('writing a fortnight: names in sheet order, empty slots cleared, Dia text kept', () => {
   const sheet = input([day(2, '2026-12-17', ['Eva']), day(3, '2026-12-18'), day(4, '2026-12-19', ['Eva'], ['Bella'])]);
   const plan = plain(
-    planRotaWrite(sheet, {
-      '2026-12-18': { d8: ['Eva', ' Mari '], d2: ['Bella'], dia: 'Sexta · facultativo' },
-      '2026-12-19': { d2: ['Mari'] }, // D8 emptied
+    planWrite(sheet, {
+      days: {
+        '2026-12-18': { d8: ['Eva', ' Mari '], d2: ['Bella'], dia: 'Sexta · facultativo' },
+        '2026-12-19': { d2: ['Mari'] }, // D8 emptied
+      },
     }),
   );
   assert.deepEqual(plan.errors, []);
@@ -167,7 +169,7 @@ test('writing a fortnight: names in sheet order, empty slots cleared, Dia text k
 
 test('writing is refused whole: unknown day, past day, too many names, a bad rota, no key words', () => {
   const sheet = input([day(2, '2026-12-15'), day(3, '2026-12-18'), day(4, '2026-12-19')]);
-  const refused = (days) => plain(planRotaWrite(sheet, days));
+  const refused = (days) => plain(planWrite(sheet, { days }));
 
   assert.match(refused({ '2027-01-30': { d8: ['Eva'] } }).errors[0], /não está na aba Escala/);
   assert.match(refused({ '2026-12-15': { d8: ['Eva'] } }).errors[0], /já passou/);
@@ -177,8 +179,41 @@ test('writing is refused whole: unknown day, past day, too many names, a bad rot
   assert.equal(bad.errors.length, 2);
   assert.deepEqual(bad.rows, []);
   assert.match(refused({ '2026-12-18': { d8: ['Eva'], dia: 'ligar 0831234567' } }).errors[0], /coluna Dia/);
-  assert.match(refused({}).errors[0], /Nenhum dia/);
-  assert.match(refused(null).errors[0], /Nenhum dia/);
+  assert.match(refused({}).errors[0], /Nada para escrever/);
+  assert.match(refused(null).errors[0], /Nada para escrever/);
+});
+
+test('team changes: one leaves, one comes back, a new one takes the first empty row', () => {
+  const sheet = input([day(2, '2026-12-18', ['Eva'])]);
+  const plan = plain(
+    planWrite(sheet, {
+      team: [
+        { name: 'mari', active: false }, // not on any coming day
+        { name: 'Lola', active: true },
+        { name: 'Nina', spa: 'd2' },
+      ],
+    }),
+  );
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual(plan.team, [
+    { row: 4, name: ' Mari ', spa: 'As duas', active: false },
+    { row: 5, name: 'Lola', spa: D8, active: true },
+    { row: 7, name: 'Nina', spa: D2, active: true },
+  ]);
+  assert.deepEqual(plan.rows, []);
+});
+
+test('team changes are refused when they would break the rota or are not names', () => {
+  const sheet = input([day(2, '2026-12-18', ['Eva'])]);
+  const refused = (team) => plain(planWrite(sheet, { team }));
+  // Eva is on a coming day: switching her off would leave a name the site refuses.
+  assert.match(refused([{ name: 'Eva', active: false }]).errors[0], /Eva não está ativa/);
+  assert.match(refused([{ name: 'Zara', active: false }]).errors[0], /não está na aba Equipe/);
+  assert.match(refused([{ name: 'Nina', spa: 'd5' }]).errors[0], /não existe/);
+  assert.match(refused([{ name: 'Nina 0831234567' }]).errors[0], /não é um nome válido/);
+  // A rota and team change together: the new therapist can be put on the rota at once.
+  const both = plain(planWrite(sheet, { team: [{ name: 'Nina' }], days: { '2026-12-18': { d8: ['Eva'], d2: ['Nina'] } } }));
+  assert.deepEqual(both.errors, []);
 });
 
 test('writing is switched off in git (the key lives only in the sheet and .env.local)', () => {
