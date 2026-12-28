@@ -308,13 +308,12 @@ Como a Irlanda está na UE, o Consent Mode v2 começa tudo negado até a pessoa 
 - [ ] **Relaxing Massage**: a cliente mandou o preço, mas não o texto (o atual é provisório, nosso)
 - [ ] Hot Stone e Full Body Renewal: continuam €150 / €170? (não vieram na lista nova)
 - [ ] FAQ: a cliente vai reescrever as respostas
-- [ ] Bruna e Zara não estão na quinzena de 14 a 27/12: continuam na equipe?
-- [ ] Natal: o D8 fecha no dia 25/12? Hoje o site oferece horário e mostra "a confirmar"
-- [ ] Fotos das terapeutas (`src/assets/photos/team/`): 9 entraram em 24/12 (Alice, April, Bella,
-      Bruna, Duda, Eva, Lola, Mari, Megan). Faltam a Zara (não veio) e a Ivy, a Pamela e a Suzy:
-      as fotos delas mostram a lingerie pelo robe transparente (e a da Pamela, parte do rosto),
-      fora da regra de fotos discretas; aguardando decisão ou outra versão. A da Suzy veio como
-      "SUSY", mas a escala diz "Suzy": o arquivo tem que ter o nome da escala (`suzy.jpeg`)
+- [ ] Bella, Bruna, Megan e Zara não estão na quinzena de 28/12 a 10/01: continuam na equipe?
+      (o "Meet the team" mostra todas as ativas da aba Equipe)
+- [ ] Dias de folga (25/12, D8 em 01/01): hoje o site oferece horário e mostra "a confirmar"
+- [ ] Foto da Zara (`src/assets/photos/team/zara.jpeg`). As outras 12 estão no site (Ivy, Pamela
+      e Suzy entraram em 28/12, numa versão com vestido por baixo do robe). O arquivo tem que ter
+      o nome da escala: a da Suzy veio como "SUSY" e virou `suzy.jpeg`
 - [ ] Foto do banheiro do D8
 - [ ] Arquivo do logo (hoje o logo é texto na fonte da marca)
 - [ ] Perfis do Google (Maps) das duas unidades apontando para `www.kamaspa.vip`; no do D2,
