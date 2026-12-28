@@ -148,6 +148,18 @@ build lista quem está sem foto.
 5. Se o `Code.gs` mudar depois: colar de novo e, em Implantar → Gerenciar implantações, editar a
    implantação e escolher "Nova versão". A URL continua a mesma.
 
+**Preencher a escala a partir do print da cliente (sem digitar).** O conector do Google Drive só
+lê a planilha: o Google não deixa ele editar arquivos que ele não criou. Por isso o projeto tem
+um segundo arquivo, [scripts/rota-sheet/Write.gs](scripts/rota-sheet/Write.gs), que aceita um
+POST na mesma URL `/exec`: `{ "key": "...", "days": { "2026-12-28": { "d8": [...], "d2": [...],
+"dia": "opcional" } } }`. Cada dia enviado substitui os nomes daquela linha; a escala inteira passa
+pelas mesmas travas do `buildFeed()` antes, e qualquer erro = nada é escrito. Depois ele recoloca
+as listas e publica (como KAMA → Publicar). A chave (`WRITE_KEY`) fica vazia no git, o que
+desliga a escrita; o valor real fica só na cópia colada no Apps Script e em `ROTA_WRITE_KEY` no
+`.env.local` (fora do git). Instalar: no Apps Script, Arquivos → + → Script, nome "Write", colar
+o arquivo com a chave, salvar e publicar uma nova versão (passo 5 acima). Trocar a chave = colar
+de novo com outra.
+
 Testar sem a planilha: `KAMA_ROTA_URL=file:///caminho/feed.json npm run build` (mesmo formato do
 JSON do script). `KAMA_ROTA_URL=off` ignora a planilha. A lógica de conferência do script tem
 testes: `node scripts/rota-sheet/test.mjs`.

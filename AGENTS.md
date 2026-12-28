@@ -46,6 +46,9 @@
   out "today" in Dublin. Both sides refuse names with digits or @ and therapists from the other
   spa; a bad rota fails the build so the last good one stays live. The Vercel deploy hook URL
   never goes into git. Portraits: `src/assets/photos/team/<name>.jpg`.
+  The Drive connector can only read the sheet. To fill a fortnight from the client's picture,
+  POST it to the Web App (`scripts/rota-sheet/Write.gs`, key `ROTA_WRITE_KEY` in `.env.local`);
+  never type it into `locations.ts`. `WRITE_KEY` stays empty in git.
 - Privacy: show the street name only, never a house number or Eircode (the full address is given
   after confirmation). The booking form stores nothing; it only opens the spa's own WhatsApp.
 - Keep the site static and light (Google Ads landing pages): no client framework unless needed.

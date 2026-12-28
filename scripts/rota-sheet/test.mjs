@@ -1,15 +1,20 @@
 // Checks the rota sheet's logic without Google: `node scripts/rota-sheet/test.mjs`.
-// Runs Code.gs in a sandbox and tests buildFeed(), the starting rota and the date helpers.
+// Runs Code.gs and Write.gs in a sandbox and tests buildFeed(), the starting rota, the date
+// helpers and planRotaWrite().
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const here = new URL('.', import.meta.url);
 const code = readFileSync(new URL('Code.gs', here), 'utf8');
+const writeCode = readFileSync(new URL('Write.gs', here), 'utf8');
 const sandbox = {};
 vm.createContext(sandbox);
+// One Apps Script project: both files share one global scope.
 vm.runInContext(code, sandbox);
-const { buildFeed, startingValues, addDaysIso, isoToSerial, mondayOf, dayLabel, weekdayName, spaColumn } = sandbox;
+vm.runInContext(writeCode, sandbox);
+const { buildFeed, startingValues, addDaysIso, isoToSerial, mondayOf, dayLabel, weekdayName, spaColumn, planRotaWrite } =
+  sandbox;
 
 const plain = (value) => JSON.parse(JSON.stringify(value)); // vm objects -> this realm
 let passed = 0;
@@ -143,6 +148,41 @@ test('the starting rota fills only the dates it has, in the right columns', () =
     null,
     ['Sexta', '', '', 'April', '', ''],
   ]);
+});
+
+test('writing a fortnight: names in sheet order, empty slots cleared, Dia text kept', () => {
+  const sheet = input([day(2, '2026-12-17', ['Eva']), day(3, '2026-12-18'), day(4, '2026-12-19', ['Eva'], ['Bella'])]);
+  const plan = plain(
+    planRotaWrite(sheet, {
+      '2026-12-18': { d8: ['Eva', ' Mari '], d2: ['Bella'], dia: 'Sexta · facultativo' },
+      '2026-12-19': { d2: ['Mari'] }, // D8 emptied
+    }),
+  );
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual(plan.rows, [
+    { row: 3, values: ['Eva', 'Mari', 'Bella', '', ''], dia: 'Sexta · facultativo' },
+    { row: 4, values: ['', '', 'Mari', '', ''], dia: null },
+  ]);
+});
+
+test('writing is refused whole: unknown day, past day, too many names, a bad rota, no key words', () => {
+  const sheet = input([day(2, '2026-12-15'), day(3, '2026-12-18'), day(4, '2026-12-19')]);
+  const refused = (days) => plain(planRotaWrite(sheet, days));
+
+  assert.match(refused({ '2027-01-30': { d8: ['Eva'] } }).errors[0], /não está na aba Escala/);
+  assert.match(refused({ '2026-12-15': { d8: ['Eva'] } }).errors[0], /já passou/);
+  assert.match(refused({ '2026-12-18': { d8: ['Eva', 'Mari', 'Lola'] } }).errors[0], /3 nomes, mas cabem 2/);
+  // The other spa's therapist, and one person at both spas: buildFeed's own checks.
+  const bad = refused({ '2026-12-18': { d8: ['Bella'] }, '2026-12-19': { d8: ['Mari'], d2: ['Mari'] } });
+  assert.equal(bad.errors.length, 2);
+  assert.deepEqual(bad.rows, []);
+  assert.match(refused({ '2026-12-18': { d8: ['Eva'], dia: 'ligar 0831234567' } }).errors[0], /coluna Dia/);
+  assert.match(refused({}).errors[0], /Nenhum dia/);
+  assert.match(refused(null).errors[0], /Nenhum dia/);
+});
+
+test('writing is switched off in git (the key lives only in the sheet and .env.local)', () => {
+  assert.match(writeCode, /^const WRITE_KEY = '';$/m);
 });
 
 test('the name rule is the same in the sheet and on the website', () => {
